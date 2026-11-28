@@ -1,0 +1,147 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+
+	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/providers/fake"
+	"github.com/ramezj/lou/internal/store"
+	"github.com/ramezj/lou/internal/threads"
+)
+
+// ThreadEventName is the Wails event every canonical event is emitted on.
+const ThreadEventName = "thread:event"
+
+// App is the surface the frontend talks to. Methods on it are bound to
+// JavaScript; keep them thin and push logic into internal packages.
+type App struct {
+	ctx       context.Context
+	log       *slog.Logger
+	store     *store.Store
+	providers *agent.Registry
+	threads   *threads.Manager
+}
+
+// ProviderView is a provider as shown in the UI.
+type ProviderView struct {
+	Info         agent.ProviderInfo `json:"info"`
+	Status       agent.Status       `json:"status"`
+	Capabilities agent.Capabilities `json:"capabilities"`
+	Models       []agent.Model      `json:"models"`
+}
+
+func NewApp() *App {
+	return &App{
+		log:       slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		providers: agent.NewRegistry(fake.New()),
+	}
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	path, err := dataPath()
+	if err != nil {
+		a.log.Error("data dir", "err", err)
+		runtime.Quit(ctx)
+		return
+	}
+	st, err := store.Open(path)
+	if err != nil {
+		a.log.Error("open store", "path", path, "err", err)
+		runtime.Quit(ctx)
+		return
+	}
+	a.store = st
+	a.threads = threads.New(st, a.providers, func(_ string, ev json.RawMessage) {
+		runtime.EventsEmit(ctx, ThreadEventName, ev)
+	}, a.log)
+	a.log.Info("lou started", "db", path)
+}
+
+func (a *App) shutdown(context.Context) {
+	if a.threads != nil {
+		a.threads.CloseAll()
+	}
+	if a.store != nil {
+		_ = a.store.Close()
+	}
+}
+
+// dataPath returns lou's database path, e.g. %AppData%\lou\lou.db.
+func dataPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	dir = filepath.Join(dir, "lou")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "lou.db"), nil
+}
+
+// ListProviders returns every provider with its status, capabilities and models.
+func (a *App) ListProviders() []ProviderView {
+	out := []ProviderView{}
+	for _, p := range a.providers.List() {
+		v := ProviderView{Info: p.Info(), Capabilities: p.Capabilities(), Status: p.Detect(a.ctx), Models: []agent.Model{}}
+		if v.Status.Available {
+			if ms, err := p.Models(a.ctx); err == nil {
+				v.Models = ms
+			}
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// ListThreads returns all threads, most recent first.
+func (a *App) ListThreads() ([]store.Thread, error) {
+	return a.store.ListThreads(a.ctx)
+}
+
+// CreateThread creates a thread.
+func (a *App) CreateThread(nt threads.NewThread) (store.Thread, error) {
+	return a.threads.Create(a.ctx, nt)
+}
+
+// DeleteThread deletes a thread and its history.
+func (a *App) DeleteThread(threadID string) error {
+	return a.threads.Delete(a.ctx, threadID)
+}
+
+// ThreadEvents returns a thread's stored events to rebuild its view.
+func (a *App) ThreadEvents(threadID string) ([]agent.Event, error) {
+	return a.threads.Events(a.ctx, threadID)
+}
+
+// SendMessage sends a user message to a thread.
+func (a *App) SendMessage(threadID, text string) error {
+	return a.threads.Send(a.ctx, threadID, text)
+}
+
+// RespondApproval answers a pending approval request.
+func (a *App) RespondApproval(threadID, approvalID string, decision agent.Decision) error {
+	return a.threads.RespondApproval(a.ctx, threadID, approvalID, decision)
+}
+
+// Interrupt stops a thread's running turn.
+func (a *App) Interrupt(threadID string) error {
+	return a.threads.Interrupt(a.ctx, threadID)
+}
+
+// PickDirectory opens a native folder picker. Returns "" if cancelled.
+func (a *App) PickDirectory() (string, error) {
+	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose a project folder"})
+	if err != nil {
+		return "", fmt.Errorf("folder picker: %w", err)
+	}
+	return dir, nil
+}
