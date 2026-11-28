@@ -109,3 +109,17 @@ describe("applyBatch", () => {
     expect(views.t1.order).toEqual([]) // input is not mutated
   })
 })
+
+describe("turn stats", () => {
+  it("records duration, tokens and cost per turn", () => {
+    const v = fold([
+      ev({ kind: "turn.started", turnId: "u1" }),
+      ev({ kind: "usage", turnId: "u1", usage: { inputTokens: 100, outputTokens: 20, costUsd: 0.01 } as agent.Usage }),
+      ev({ kind: "turn.completed", turnId: "u1", turn: { status: "interrupted", durationMs: 1500 } as agent.TurnResult }),
+      ev({ kind: "turn.started", turnId: "u2" }),
+    ])
+    expect(v.turns.u1).toEqual({ status: "interrupted", durationMs: 1500, input: 100, output: 20, cost: 0.01 })
+    expect(v.turns.u2.status).toBe("running")
+    expect(replay([ev({ kind: "turn.started", turnId: "u3" })]).turns.u3.status).toBe("failed")
+  })
+})

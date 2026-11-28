@@ -4,6 +4,15 @@ import { agent } from "../../wailsjs/go/models"
 
 export type ItemView = Omit<agent.Item, "convertValues"> & { turnId?: string }
 
+/** Stats for one turn, shown in its footer. */
+export interface TurnInfo {
+  status: "running" | "completed" | "interrupted" | "failed"
+  durationMs?: number
+  input: number
+  output: number
+  cost?: number
+}
+
 export interface ThreadView {
   order: string[]
   items: Record<string, ItemView>
@@ -11,6 +20,7 @@ export interface ThreadView {
   running: boolean
   session?: agent.SessionInfo
   usage: { input: number; output: number; cost: number; hasCost: boolean }
+  turns: Record<string, TurnInfo>
   error?: string
   lastSeq: number
 }
@@ -21,6 +31,7 @@ export const emptyView = (): ThreadView => ({
   approvals: {},
   running: false,
   usage: { input: 0, output: 0, cost: 0, hasCost: false },
+  turns: {},
   lastSeq: 0,
 })
 
@@ -44,7 +55,12 @@ export function applyEvent(v: ThreadView, e: agent.Event): ThreadView {
       return { ...v, session: e.session, error: undefined }
 
     case "turn.started":
-      return { ...v, running: true, error: undefined }
+      return {
+        ...v,
+        running: true,
+        error: undefined,
+        turns: e.turnId ? { ...v.turns, [e.turnId]: { status: "running", input: 0, output: 0 } } : v.turns,
+      }
 
     case "item.started":
     case "item.completed":
@@ -71,8 +87,21 @@ export function applyEvent(v: ThreadView, e: agent.Event): ThreadView {
     case "usage": {
       if (!e.usage) return v
       const u = v.usage
+      const t = e.turnId ? v.turns[e.turnId] : undefined
       return {
         ...v,
+        turns:
+          t && e.turnId
+            ? {
+                ...v.turns,
+                [e.turnId]: {
+                  ...t,
+                  input: t.input + e.usage.inputTokens,
+                  output: t.output + e.usage.outputTokens,
+                  cost: e.usage.costUsd != null ? (t.cost ?? 0) + e.usage.costUsd : t.cost,
+                },
+              }
+            : v.turns,
         usage: {
           input: u.input + e.usage.inputTokens,
           output: u.output + e.usage.outputTokens,
@@ -82,13 +111,19 @@ export function applyEvent(v: ThreadView, e: agent.Event): ThreadView {
       }
     }
 
-    case "turn.completed":
+    case "turn.completed": {
+      const t = e.turnId ? v.turns[e.turnId] : undefined
       return {
         ...v,
+        turns:
+          t && e.turnId
+            ? { ...v.turns, [e.turnId]: { ...t, status: (e.turn?.status ?? "completed") as TurnInfo["status"], durationMs: e.turn?.durationMs } }
+            : v.turns,
         running: false,
         approvals: {},
         error: e.turn?.status === "failed" ? e.turn.error || "The turn failed." : v.error,
       }
+    }
 
     case "error":
       return { ...v, error: e.error?.message, running: e.error?.fatal ? false : v.running }
@@ -117,6 +152,8 @@ export function replay(events: agent.Event[]): ThreadView {
   for (const id of v.order) {
     if (items[id].status === "in_progress") items[id] = { ...items[id], status: "failed" }
   }
-  v = { ...v, items, running: false, approvals: {} }
+  const turns = { ...v.turns }
+  for (const [id, t] of Object.entries(turns)) if (t.status === "running") turns[id] = { ...t, status: "failed" }
+  v = { ...v, items, turns, running: false, approvals: {} }
   return v
 }

@@ -1,9 +1,9 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ArrowDownIcon, BrainIcon, ChevronRightIcon, LoaderIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import type { ItemView, ThreadView } from "@/lib/events"
+import type { ItemView, ThreadView, TurnInfo } from "@/lib/events"
 import { cn } from "@/lib/utils"
 import { MarkdownText } from "./markdown"
 import { ToolCard } from "./tool-card"
@@ -58,7 +58,18 @@ export function MessageList({ threadId, view }: { threadId: string; view?: Threa
     <div className="relative min-h-0 flex-1">
       <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto">
         <div ref={content} className="mx-auto flex max-w-3xl flex-col gap-4 px-5 py-6">
-          {view?.order.map((id) => <ItemRow key={id} item={view.items[id]} />)}
+          {view?.order.map((id, i) => {
+            const item = view.items[id]
+            const next = view.items[view.order[i + 1]]
+            // A turn's footer goes after its last item.
+            const turn = item.turnId && next?.turnId !== item.turnId ? view.turns[item.turnId] : undefined
+            return (
+              <Fragment key={id}>
+                <ItemRow item={item} />
+                {turn && turn.status !== "running" && <TurnFooter turn={turn} />}
+              </Fragment>
+            )
+          })}
           {view?.running && last?.status !== "in_progress" && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <LoaderIcon className="size-4 animate-spin" /> Working…
@@ -79,6 +90,38 @@ export function MessageList({ threadId, view }: { threadId: string; view?: Threa
     </div>
   )
 }
+
+function formatDuration(ms: number) {
+  const s = Math.round(ms / 1000)
+  if (s < 60) return `${s}s`
+  return `${Math.floor(s / 60)}m ${s % 60}s`
+}
+
+function formatTokens(n: number) {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)
+}
+
+/** "Worked for 12s · 3.1k in · 420 out · $0.0120", or why the turn ended. */
+const TurnFooter = memo(function TurnFooter({ turn }: { turn: TurnInfo }) {
+  const parts: string[] = []
+  if (turn.status === "interrupted") parts.push("Interrupted")
+  else if (turn.status === "failed") parts.push("Failed")
+  if (turn.durationMs) parts.push(turn.status === "completed" ? `Worked for ${formatDuration(turn.durationMs)}` : formatDuration(turn.durationMs))
+  if (turn.input || turn.output) parts.push(`${formatTokens(turn.input)} in · ${formatTokens(turn.output)} out`)
+  if (turn.cost != null) parts.push(`$${turn.cost.toFixed(4)}`)
+  if (parts.length === 0) return null
+  return (
+    <div
+      className={cn(
+        "-mt-2 flex items-center gap-2 text-[11px] text-muted-foreground/70 tabular-nums",
+        turn.status !== "completed" && "text-amber-600/80 dark:text-amber-400/80",
+      )}
+    >
+      <span className="h-px w-4 bg-border" />
+      {parts.join(" · ")}
+    </div>
+  )
+})
 
 /** One item. Memoized: the reducer only replaces the item that changed, so
  * streaming re-renders just the row being streamed into. Off-screen rows
