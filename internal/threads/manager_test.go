@@ -209,6 +209,73 @@ func TestResumeContinuesSequence(t *testing.T) {
 	}
 }
 
+// dyingProvider's sessions die (fatally) on their first message, so tests
+// can check that the manager restarts them with resume.
+type dyingProvider struct {
+	mu     sync.Mutex
+	starts []agent.SessionOptions
+}
+
+func (p *dyingProvider) Info() agent.ProviderInfo {
+	return agent.ProviderInfo{ID: "dying", Name: "Dying", Kind: agent.KindDev}
+}
+func (p *dyingProvider) Capabilities() agent.Capabilities              { return agent.Capabilities{Resume: true} }
+func (p *dyingProvider) Detect(context.Context) agent.Status           { return agent.Status{Available: true} }
+func (p *dyingProvider) Models(context.Context) ([]agent.Model, error) { return nil, nil }
+func (p *dyingProvider) StartSession(_ context.Context, opts agent.SessionOptions, emit agent.Emit) (agent.Session, error) {
+	p.mu.Lock()
+	p.starts = append(p.starts, opts)
+	p.mu.Unlock()
+	return &dyingSession{emit: emit}, nil
+}
+
+type dyingSession struct{ emit agent.Emit }
+
+func (s *dyingSession) Send(context.Context, agent.Input) error {
+	s.emit(agent.Event{Kind: agent.EventSessionStarted, Session: &agent.SessionInfo{ProviderSessionID: "sess-1"}})
+	s.emit(agent.Event{Kind: agent.EventError, Error: &agent.ErrorInfo{Message: "process died", Fatal: true}})
+	return nil
+}
+func (s *dyingSession) Interrupt(context.Context) error { return nil }
+func (s *dyingSession) RespondApproval(context.Context, string, agent.Decision) error {
+	return nil
+}
+func (s *dyingSession) Close() error { return nil }
+
+func TestFatalErrorRestartsSessionWithResume(t *testing.T) {
+	ctx := context.Background()
+	st, _ := store.Open(":memory:")
+	t.Cleanup(func() { st.Close() })
+	p := &dyingProvider{}
+	rec := newRecorder()
+	m := New(st, agent.NewRegistry(p), rec.sink, nil)
+	t.Cleanup(m.CloseAll)
+
+	th, _ := m.Create(ctx, NewThread{ProviderID: "dying"})
+	_ = m.Send(ctx, th.ID, "first")
+	rec.waitFor(t, kind(agent.EventError))
+
+	// The dead session is dropped in the background; the next Send must
+	// start a new one that resumes the provider session.
+	deadline := time.Now().Add(5 * time.Second)
+	for m.get(th.ID) != nil {
+		if time.Now().After(deadline) {
+			t.Fatal("dead session was not dropped")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	_ = m.Send(ctx, th.ID, "second")
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.starts) != 2 {
+		t.Fatalf("sessions started = %d, want 2", len(p.starts))
+	}
+	if p.starts[1].ResumeID != "sess-1" {
+		t.Fatalf("restart resumed %q, want sess-1", p.starts[1].ResumeID)
+	}
+}
+
 func TestUnknownProvider(t *testing.T) {
 	m, _, _ := setup(t, 0)
 	if _, err := m.Create(context.Background(), NewThread{ProviderID: "nope"}); err == nil {

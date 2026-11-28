@@ -257,4 +257,28 @@ func (m *Manager) record(threadID string, lt *liveThread, e agent.Event) {
 	if m.sink != nil {
 		m.sink(threadID, data)
 	}
+
+	// A fatal error means the session is dead. Forget it so the next Send
+	// starts a fresh one, resuming the provider session. This runs in a
+	// goroutine because record is called from the session's own reader, and
+	// closing the session waits for that reader to finish.
+	if e.Kind == agent.EventError && e.Error != nil && e.Error.Fatal {
+		go m.drop(threadID, lt)
+	}
+}
+
+// drop removes a dead session, if it is still the live one for the thread.
+func (m *Manager) drop(threadID string, lt *liveThread) {
+	m.mu.Lock()
+	if m.live[threadID] != lt {
+		m.mu.Unlock()
+		return
+	}
+	delete(m.live, threadID)
+	m.mu.Unlock()
+	if lt.session != nil {
+		if err := lt.session.Close(); err != nil {
+			m.log.Warn("close dead session", "thread", threadID, "err", err)
+		}
+	}
 }
