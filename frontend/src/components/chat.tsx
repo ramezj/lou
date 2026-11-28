@@ -1,9 +1,10 @@
+import { SparklesIcon } from "lucide-react"
+
 import { Badge } from "@/components/ui/badge"
 import type { ThreadView } from "@/lib/events"
 import { useLou } from "@/lib/store"
-import { ApprovalBar } from "./approval-bar"
-import { Composer } from "./composer"
-import { MessageList } from "./message-list"
+import { MessageList } from "./chat/message-list"
+import { PromptInput } from "./chat/prompt-input"
 
 export function Chat() {
   const { selectedId, views, threads, providers } = useLou()
@@ -12,26 +13,41 @@ export function Chat() {
 
   if (!thread) {
     return (
-      <div className="flex flex-1 items-center justify-center text-muted-foreground">
-        Create a thread with the + button to start.
+      <div className="flex flex-1 animate-in flex-col items-center justify-center gap-2 text-muted-foreground fade-in duration-300">
+        <SparklesIcon className="size-6" />
+        <p>Create a thread with the + button to start.</p>
       </div>
     )
   }
 
   const provider = providers.find((p) => p.info.id === thread.providerId)
+  const model = view?.session?.model || (thread.model !== "default" ? thread.model : "")
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-2 border-b px-5 py-3">
-        <h2 className="truncate font-medium">{thread.title}</h2>
+        <h2 key={thread.title} className="animate-in truncate font-medium fade-in duration-300">
+          {thread.title}
+        </h2>
         <Badge variant="secondary">{provider?.info.name ?? thread.providerId}</Badge>
-        {(view?.session?.model || thread.model) && <Badge variant="outline">{view?.session?.model || thread.model}</Badge>}
+        {model && <Badge variant="outline">{model}</Badge>}
         {thread.cwd && <span className="truncate font-mono text-xs text-muted-foreground">{thread.cwd}</span>}
         {view && <UsageLabel view={view} />}
       </header>
-      <MessageList threadId={thread.id} view={view} />
-      {view && Object.values(view.approvals).map((a) => <ApprovalBar key={a.id} approval={a} />)}
-      {view?.error && <div className="mx-5 mb-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{view.error}</div>}
-      <Composer threadId={thread.id} running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
+      <MessageList
+        key={thread.id}
+        view={view}
+        empty={
+          <div className="flex flex-1 animate-in flex-col items-center justify-center gap-1.5 px-6 text-center fade-in slide-in-from-bottom-2 duration-500">
+            <SparklesIcon className="mb-2 size-6 text-muted-foreground" />
+            <h3 className="text-lg font-medium">What should we work on?</h3>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {provider?.info.name ?? "The agent"} works in <span className="font-mono text-xs">{thread.cwd || "your home folder"}</span>.
+              It asks before changing anything.
+            </p>
+          </div>
+        }
+      />
+      <PromptInput threadId={thread.id} running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
     </div>
   )
 }
