@@ -1,0 +1,117 @@
+import { create } from "zustand"
+import { toast } from "sonner"
+
+import {
+  CreateThread,
+  DeleteThread,
+  Interrupt,
+  ListProviders,
+  ListThreads,
+  RespondApproval,
+  SendMessage,
+  ThreadEvents,
+} from "../../wailsjs/go/main/App"
+import { agent, main, store, threads } from "../../wailsjs/go/models"
+import { EventsOn } from "../../wailsjs/runtime/runtime"
+import { applyEvent, replay, type ThreadView } from "./events"
+
+const fail = (what: string) => (err: unknown) => {
+  toast.error(`${what} failed`, { description: String(err) })
+}
+
+interface State {
+  providers: main.ProviderView[]
+  threads: store.Thread[]
+  selectedId?: string
+  views: Record<string, ThreadView>
+
+  init(): Promise<void>
+  refreshThreads(): Promise<void>
+  select(id: string): Promise<void>
+  create(nt: Omit<threads.NewThread, "convertValues">): Promise<void>
+  remove(id: string): Promise<void>
+  send(text: string): Promise<void>
+  interrupt(): Promise<void>
+  respond(approvalId: string, decision: string, message?: string): Promise<void>
+}
+
+let unsubscribe: (() => void) | undefined
+
+export const useLou = create<State>((set, get) => ({
+  providers: [],
+  threads: [],
+  views: {},
+
+  async init() {
+    unsubscribe?.()
+    unsubscribe = EventsOn("thread:event", (e: agent.Event) => {
+      const view = get().views[e.threadId]
+      if (view) set((s) => ({ views: { ...s.views, [e.threadId]: applyEvent(view, e) } }))
+      // Titles and ordering change as threads progress.
+      if (e.kind === "turn.completed" || e.kind === "session.started") void get().refreshThreads()
+    })
+    const [providers, list] = await Promise.all([ListProviders(), ListThreads()])
+    set({ providers, threads: list })
+    if (list[0]) await get().select(list[0].id)
+  },
+
+  async refreshThreads() {
+    set({ threads: await ListThreads() })
+  },
+
+  async select(id) {
+    set({ selectedId: id })
+    if (get().views[id]) return
+    const events = await ThreadEvents(id).catch((err) => {
+      fail("Loading thread")(err)
+      return []
+    })
+    // Merge with any live events that arrived while history was loading.
+    set((s) => {
+      let v = replay(events)
+      const live = s.views[id]
+      if (live) v = { ...v, ...live, order: [...new Set([...v.order, ...live.order])], items: { ...v.items, ...live.items } }
+      return { views: { ...s.views, [id]: v } }
+    })
+  },
+
+  async create(nt) {
+    try {
+      const t = await CreateThread(threads.NewThread.createFrom(nt))
+      await get().refreshThreads()
+      await get().select(t.id)
+    } catch (err) {
+      fail("Creating thread")(err)
+    }
+  },
+
+  async remove(id) {
+    try {
+      await DeleteThread(id)
+      set((s) => {
+        const { [id]: _, ...views } = s.views
+        return { views, selectedId: s.selectedId === id ? undefined : s.selectedId }
+      })
+      await get().refreshThreads()
+    } catch (err) {
+      fail("Deleting thread")(err)
+    }
+  },
+
+  async send(text) {
+    const id = get().selectedId
+    if (!id) return
+    await SendMessage(id, text).catch(fail("Sending"))
+  },
+
+  async interrupt() {
+    const id = get().selectedId
+    if (id) await Interrupt(id).catch(fail("Stopping"))
+  },
+
+  async respond(approvalId, decision, message) {
+    const id = get().selectedId
+    if (!id) return
+    await RespondApproval(id, approvalId, agent.Decision.createFrom({ kind: decision, message })).catch(fail("Answering"))
+  },
+}))
