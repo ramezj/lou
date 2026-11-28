@@ -276,6 +276,39 @@ func TestFatalErrorRestartsSessionWithResume(t *testing.T) {
 	}
 }
 
+func TestUpdateSettingsRestartsWithResume(t *testing.T) {
+	ctx := context.Background()
+	m, rec, st := setup(t, 20*time.Millisecond)
+	th, _ := m.Create(ctx, NewThread{ProviderID: "fake", Model: "fake-fast", PermissionMode: "default"})
+	_ = m.Send(ctx, th.ID, "hello")
+
+	// Changing settings mid-turn is refused.
+	rec.waitFor(t, kind(agent.EventTurnStarted))
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != ErrTurnRunning {
+		t.Fatalf("mid-turn update: %v, want ErrTurnRunning", err)
+	}
+	rec.waitFor(t, kind(agent.EventTurnCompleted))
+	before, _ := st.GetThread(ctx, th.ID)
+
+	// After the turn it's saved, and the next message resumes with them.
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != nil {
+		t.Fatal(err)
+	}
+	if m.get(th.ID) != nil {
+		t.Fatal("live session should be closed after a settings change")
+	}
+	after, _ := st.GetThread(ctx, th.ID)
+	if after.Model != "fake-smart" || after.PermissionMode != "bypass" {
+		t.Fatalf("saved = %q/%q", after.Model, after.PermissionMode)
+	}
+	maxSeq, _ := st.MaxSeq(ctx, th.ID)
+	_ = m.Send(ctx, th.ID, "again")
+	started := rec.waitFor(t, func(e agent.Event) bool { return e.Kind == agent.EventSessionStarted && e.Seq > maxSeq })
+	if started.Session.Model != "fake-smart" || started.Session.ProviderSessionID != before.ProviderSessionID {
+		t.Fatalf("restarted session = %+v, want fake-smart resuming %s", started.Session, before.ProviderSessionID)
+	}
+}
+
 func TestUnknownProvider(t *testing.T) {
 	m, _, _ := setup(t, 0)
 	if _, err := m.Create(context.Background(), NewThread{ProviderID: "nope"}); err == nil {

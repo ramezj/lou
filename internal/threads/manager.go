@@ -50,6 +50,7 @@ type liveThread struct {
 	seq     int64
 	session agent.Session
 	pending map[string]bool // open approval ids
+	running bool            // a turn is in progress
 }
 
 // New returns a manager.
@@ -105,6 +106,27 @@ func (m *Manager) Send(ctx context.Context, threadID, text string) error {
 		ID: uuid.NewString(), Kind: agent.ItemMessage, Role: agent.RoleUser, Status: agent.StatusCompleted, Text: text,
 	}})
 	return lt.session.Send(ctx, agent.Input{Text: text})
+}
+
+// ErrTurnRunning is returned when a change must wait for the turn to end.
+var ErrTurnRunning = errors.New("wait for the current turn to finish")
+
+// UpdateSettings changes a thread's model and permission mode. The live
+// session (if any) is closed, so the next message starts a new one with the
+// new settings, resuming the same provider session so context is kept.
+func (m *Manager) UpdateSettings(ctx context.Context, threadID, model, permissionMode string) error {
+	if lt := m.get(threadID); lt != nil {
+		lt.mu.Lock()
+		running := lt.running
+		lt.mu.Unlock()
+		if running {
+			return ErrTurnRunning
+		}
+	}
+	if err := m.store.UpdateThreadSettings(ctx, threadID, model, permissionMode); err != nil {
+		return err
+	}
+	return m.Close(threadID)
 }
 
 // RespondApproval answers a pending approval.
@@ -239,6 +261,10 @@ func (m *Manager) record(threadID string, lt *liveThread, e agent.Event) {
 				m.log.Error("save provider session", "thread", threadID, "err", err)
 			}
 		}
+	case agent.EventTurnStarted:
+		lt.running = true
+	case agent.EventTurnCompleted:
+		lt.running = false
 	case agent.EventApprovalRequested:
 		if e.Approval != nil {
 			lt.pending[e.Approval.ID] = true

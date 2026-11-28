@@ -2,6 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "streamdown/styles.css";
+
+/* Streamdown renders Markdown with Tailwind classes; let Tailwind see them. */
+@source "../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -127,21 +131,4 @@
   html {
     @apply font-sans;
     }
-}
-/* Markdown in assistant messages */
-@layer components {
-  .prose-lou > * + * { margin-top: 0.75em; }
-  .prose-lou h1, .prose-lou h2, .prose-lou h3 { font-weight: 600; margin-top: 1.25em; }
-  .prose-lou h1 { font-size: 1.25em; }
-  .prose-lou h2 { font-size: 1.125em; }
-  .prose-lou ul { list-style: disc; padding-left: 1.25em; }
-  .prose-lou ol { list-style: decimal; padding-left: 1.25em; }
-  .prose-lou li + li { margin-top: 0.25em; }
-  .prose-lou a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
-  .prose-lou strong { font-weight: 600; }
-  .prose-lou :not(pre) > code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.875em; background: var(--muted); border-radius: 4px; padding: 0.1em 0.35em; }
-  .prose-lou pre { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; background: var(--muted); border-radius: 8px; padding: 0.75em 1em; overflow-x: auto; }
-  .prose-lou blockquote { border-left: 2px solid var(--border); padding-left: 0.75em; color: var(--muted-foreground); }
-  .prose-lou table { border-collapse: collapse; font-size: 0.875em; }
-  .prose-lou th, .prose-lou td { border: 1px solid var(--border); padding: 0.35em 0.6em; }
 }

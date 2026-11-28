@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"strings"
 	"sync"
 	"time"
@@ -180,7 +181,17 @@ func (s *session) runTurn(ctx context.Context, in agent.Input) {
 		return
 	}
 
-	reply := fmt.Sprintf("You said: **%s**. I'm the fake provider. Try asking me to *run tests* or *edit a file* to see a tool call and an approval prompt.", in.Text)
+	if strings.Contains(lower, "long") {
+		// A long Markdown reply in bursty chunks, like real agents send.
+		if !s.streamBursty(ctx, ev, longReply) {
+			finish(agent.TurnInterrupted)
+			return
+		}
+		finish(agent.TurnCompleted)
+		return
+	}
+
+	reply := fmt.Sprintf("You said: **%s**. I'm the fake provider. Try asking me to *run tests*, *edit a file*, or write something *long*.", in.Text)
 	if !s.stream(ctx, ev, agent.ItemMessage, reply) {
 		finish(agent.TurnInterrupted)
 		return
@@ -210,6 +221,68 @@ func (s *session) stream(ctx context.Context, ev agent.Emit, kind agent.ItemKind
 	item.Text, item.Status = text, agent.StatusCompleted
 	ev(agent.Event{Kind: agent.EventItemCompleted, ItemID: id, Item: &item})
 	return true
+}
+
+// longReply exercises streaming Markdown: headings, lists, emphasis that
+// opens before it closes, inline code and a fenced code block.
+var longReply = "Here's a quick tour of how **lou** streams a longer reply, so you can see every kind of Markdown arrive in pieces.\n\n" +
+	"## What happens on each message\n\n" +
+	"1. The provider streams *deltas* as they arrive from the model.\n" +
+	"2. lou batches them per animation frame, so a burst of tokens costs one render.\n" +
+	"3. Streamdown heals unfinished Markdown, like a **bold phrase that hasn't closed yet**, while it streams.\n\n" +
+	"Inline code such as `npm test` or `go test ./...` stays inline. A fenced block goes to the code block component:\n\n" +
+	"```go\n" +
+	"func (m *Manager) Send(ctx context.Context, threadID, text string) error {\n" +
+	"\tlt, err := m.ensureSession(ctx, threadID)\n" +
+	"\tif err != nil {\n" +
+	"\t\treturn err\n" +
+	"\t}\n" +
+	"\treturn lt.session.Send(ctx, agent.Input{Text: text})\n" +
+	"}\n" +
+	"```\n\n" +
+	"A few more things worth checking while this streams:\n\n" +
+	"- Long paragraphs should wrap smoothly without the layout jumping around as new words land on the next line.\n" +
+	"- The view should follow the stream while you're at the bottom, and stay put if you scroll up to read.\n" +
+	"- When the reply finishes, nothing should flash or re-render.\n\n" +
+	"That's the whole tour. Ask me to *run tests* to see a tool call and an approval prompt next."
+
+// streamBursty streams an assistant message in uneven chunks (1-12 words,
+// 20-140 ms apart), the way real models deliver tokens.
+func (s *session) streamBursty(ctx context.Context, ev agent.Emit, text string) bool {
+	id := uuid.NewString()
+	item := agent.Item{ID: id, Kind: agent.ItemMessage, Role: agent.RoleAssistant, Status: agent.StatusInProgress}
+	ev(agent.Event{Kind: agent.EventItemStarted, ItemID: id, Item: &item})
+	words := strings.SplitAfter(text, " ")
+	var sent strings.Builder
+	for i := 0; i < len(words); {
+		n := 1 + rand.Intn(12)
+		if i+n > len(words) {
+			n = len(words) - i
+		}
+		chunk := strings.Join(words[i:i+n], "")
+		i += n
+		if s.p.Delay > 0 && !s.sleepFor(ctx, time.Duration(20+rand.Intn(120))*time.Millisecond) {
+			item.Text, item.Status = sent.String(), agent.StatusFailed
+			ev(agent.Event{Kind: agent.EventItemCompleted, ItemID: id, Item: &item})
+			return false
+		}
+		sent.WriteString(chunk)
+		ev(agent.Event{Kind: agent.EventItemDelta, ItemID: id, Delta: &agent.Delta{Field: agent.DeltaText, Text: chunk}})
+	}
+	item.Text, item.Status = text, agent.StatusCompleted
+	ev(agent.Event{Kind: agent.EventItemCompleted, ItemID: id, Item: &item})
+	return true
+}
+
+func (s *session) sleepFor(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 // toolCall runs a fake tool, asking for approval first unless bypassed.
