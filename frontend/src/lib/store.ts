@@ -9,6 +9,7 @@ import {
   ListThreads,
   RespondApproval,
   SendMessage,
+  UpdateThreadSettings,
   ThreadEvents,
 } from "../../wailsjs/go/main/App"
 import { agent, main, store, threads } from "../../wailsjs/go/models"
@@ -32,6 +33,7 @@ interface State {
   remove(id: string): Promise<void>
   send(text: string): Promise<void>
   interrupt(): Promise<void>
+  updateSettings(model: string, permissionMode: string): Promise<void>
   respond(approvalId: string, decision: string, message?: string): Promise<void>
 }
 
@@ -121,6 +123,17 @@ export const useLou = create<State>((set, get) => ({
   async interrupt() {
     const id = get().selectedId
     if (id) await Interrupt(id).catch(fail("Stopping"))
+  },
+
+  async updateSettings(model, permissionMode) {
+    const id = get().selectedId
+    if (!id) return
+    try {
+      await UpdateThreadSettings(id, model, permissionMode)
+      await get().refreshThreads()
+    } catch (err) {
+      fail("Changing settings")(err)
+    }
   },
 
   async respond(approvalId, decision, message) {

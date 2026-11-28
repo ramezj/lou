@@ -47,7 +47,7 @@ export function Chat() {
           </div>
         }
       />
-      <PromptInput threadId={thread.id} running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
+      <PromptInput thread={thread} provider={provider} running={!!view?.running} />
     </div>
   )
 }
