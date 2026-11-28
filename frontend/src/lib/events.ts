@@ -98,6 +98,17 @@ export function applyEvent(v: ThreadView, e: agent.Event): ThreadView {
   }
 }
 
+/** Folds a batch of events into the views of the threads that are loaded.
+ * Threads that aren't loaded yet are skipped; they read history on select. */
+export function applyBatch(views: Record<string, ThreadView>, batch: agent.Event[]): Record<string, ThreadView> {
+  const next = { ...views }
+  for (const e of batch) {
+    const v = next[e.threadId]
+    if (v) next[e.threadId] = applyEvent(v, e)
+  }
+  return next
+}
+
 /** Builds a view from stored history. Anything still "in progress" in the
  * history belongs to a session that no longer exists, so it is settled. */
 export function replay(events: agent.Event[]): ThreadView {

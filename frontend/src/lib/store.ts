@@ -13,7 +13,7 @@ import {
 } from "../../wailsjs/go/main/App"
 import { agent, main, store, threads } from "../../wailsjs/go/models"
 import { EventsOn } from "../../wailsjs/runtime/runtime"
-import { applyEvent, replay, type ThreadView } from "./events"
+import { applyBatch, replay, type ThreadView } from "./events"
 
 const fail = (what: string) => (err: unknown) => {
   toast.error(`${what} failed`, { description: String(err) })
@@ -44,11 +44,25 @@ export const useLou = create<State>((set, get) => ({
 
   async init() {
     unsubscribe?.()
-    unsubscribe = EventsOn("thread:event", (e: agent.Event) => {
-      const view = get().views[e.threadId]
-      if (view) set((s) => ({ views: { ...s.views, [e.threadId]: applyEvent(view, e) } }))
+
+    // Streaming sends one event per token. Applying each separately would
+    // re-render per token, so events are queued and applied once per frame.
+    let queue: agent.Event[] = []
+    let scheduled = false
+    const flush = () => {
+      scheduled = false
+      const batch = queue
+      queue = []
+      set((s) => ({ views: applyBatch(s.views, batch) }))
       // Titles and ordering change as threads progress.
-      if (e.kind === "turn.completed" || e.kind === "session.started") void get().refreshThreads()
+      if (batch.some((e) => e.kind === "turn.completed" || e.kind === "session.started")) void get().refreshThreads()
+    }
+    unsubscribe = EventsOn("thread:event", (e: agent.Event) => {
+      queue.push(e)
+      if (!scheduled) {
+        scheduled = true
+        requestAnimationFrame(flush)
+      }
     })
     const [providers, list] = await Promise.all([ListProviders(), ListThreads()])
     set({ providers, threads: list })

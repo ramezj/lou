@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { agent } from "../../wailsjs/go/models"
-import { applyEvent, emptyView, replay } from "./events"
+import { applyBatch, applyEvent, emptyView, replay } from "./events"
 
 let seq = 0
 const ev = (e: Partial<agent.Event> & { kind: string }): agent.Event =>
@@ -92,5 +92,20 @@ describe("replay", () => {
     expect(v.items.a.status).toBe("failed")
     expect(v.running).toBe(false)
     expect(v.approvals).toEqual({})
+  })
+})
+
+describe("applyBatch", () => {
+  it("applies a batch to loaded threads and skips threads that aren't loaded", () => {
+    const views = { t1: emptyView() }
+    const batch = [
+      ev({ kind: "item.started", itemId: "a", item: item("a") }),
+      ev({ kind: "item.delta", itemId: "a", delta: { field: "text", text: "hi" } as agent.Delta }),
+      { ...ev({ kind: "turn.started" }), threadId: "not-loaded" } as agent.Event,
+    ]
+    const next = applyBatch(views, batch)
+    expect(next.t1.items.a.text).toBe("hi")
+    expect(next["not-loaded"]).toBeUndefined()
+    expect(views.t1.order).toEqual([]) // input is not mutated
   })
 })
