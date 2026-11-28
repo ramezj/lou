@@ -1,12 +1,11 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import Markdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 import { ArrowDownIcon, BrainIcon, ChevronRightIcon, LoaderIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import type { ItemView, ThreadView } from "@/lib/events"
 import { cn } from "@/lib/utils"
+import { MarkdownText } from "./markdown"
 import { ToolCard } from "./tool-card"
 
 /** How close to the bottom (px) still counts as "at the bottom". */
@@ -99,11 +98,7 @@ function ItemBody({ item }: { item: ItemView }) {
     )
   }
   if (item.kind === "message") {
-    return (
-      <div className="prose-lou text-sm leading-relaxed">
-        <Markdown remarkPlugins={[remarkGfm]}>{item.text ?? ""}</Markdown>
-      </div>
-    )
+    return <MarkdownText text={item.text ?? ""} />
   }
   if (item.kind === "reasoning") {
     // Some providers (e.g. Claude Code) don't expose thinking text.
