@@ -132,3 +132,97 @@
     @apply font-sans;
     }
 }
+
+/* ---------- Glossy glass ----------
+ * The window shows the system backdrop through the page (see main.go). The
+ * shell adds a faint tinted glow so the glass has something to catch, and
+ * each surface is a translucent pane with a lit top edge. */
+
+.app-shell {
+    background:
+        radial-gradient(60rem 40rem at 85% -10%, oklch(0.55 0.16 280 / 22%), transparent 70%),
+        radial-gradient(50rem 36rem at -10% 110%, oklch(0.6 0.13 200 / 16%), transparent 70%),
+        var(--background);
+}
+.translucent body { background: transparent; }
+
+/* The frameless window is dragged by its headers; their controls aren't. */
+[data-drag] { --wails-draggable: drag; }
+[data-drag] :is(button, a, input, select, [role=button], [data-slot=badge]) { --wails-draggable: no-drag; }
+.translucent .app-shell {
+    background:
+        radial-gradient(60rem 40rem at 85% -10%, oklch(0.55 0.16 280 / 20%), transparent 70%),
+        radial-gradient(50rem 36rem at -10% 110%, oklch(0.6 0.13 200 / 14%), transparent 70%),
+        oklch(0.13 0.004 270 / 62%);
+}
+
+    /* A pane: sidebar, header. */
+    .glass-pane {
+        background: linear-gradient(180deg, oklch(1 0 0 / 4.5%), oklch(1 0 0 / 1.5%));
+        box-shadow: inset -1px 0 0 oklch(1 0 0 / 7%);
+    }
+
+    /* A floating glass card with a lit top edge and a soft drop shadow. */
+    .glass {
+        background: linear-gradient(180deg, oklch(1 0 0 / 8%), oklch(1 0 0 / 3%));
+        border-color: oklch(1 0 0 / 10%);
+        backdrop-filter: blur(24px) saturate(160%);
+        box-shadow:
+            inset 0 1px 0 oklch(1 0 0 / 14%),
+            inset 0 0 0 1px oklch(1 0 0 / 3%),
+            0 10px 40px -8px oklch(0 0 0 / 55%);
+    }
+
+    /* A glossy pill: a bright gradient with a specular highlight. */
+    .gloss {
+        position: relative;
+        isolation: isolate;
+        background: linear-gradient(180deg, oklch(0.99 0 0), oklch(0.82 0.01 270));
+        color: oklch(0.18 0 0);
+        box-shadow:
+            inset 0 1px 0 oklch(1 0 0 / 90%),
+            inset 0 -1px 0 oklch(0 0 0 / 18%),
+            0 2px 10px -2px oklch(0.7 0.1 280 / 50%);
+    }
+    .gloss::before {
+        content: "";
+        position: absolute;
+        inset: 1px 1px 50% 1px;
+        z-index: -1;
+        border-radius: inherit;
+        background: linear-gradient(180deg, oklch(1 0 0 / 75%), oklch(1 0 0 / 0%));
+        pointer-events: none;
+    }
+
+    /* The selected thread in the sidebar. */
+    .glass-chip {
+        background: linear-gradient(180deg, oklch(1 0 0 / 10%), oklch(1 0 0 / 4%));
+        box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 0 0 1px oklch(1 0 0 / 6%);
+    }
+
+/* Menus, popovers and dialogs become frosted glass too. */
+[data-slot="select-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dialog-content"] {
+    background-color: oklch(0.2 0.005 270 / 72%);
+    backdrop-filter: blur(28px) saturate(170%);
+    border-color: oklch(1 0 0 / 10%);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), 0 16px 48px -12px oklch(0 0 0 / 60%);
+}
+[data-slot="dialog-overlay"] {
+    background-color: oklch(0 0 0 / 35%);
+    backdrop-filter: blur(4px);
+}
+
+/* The user's message bubble: a tinted glass bubble. */
+[data-slot="bubble-content"] {
+    background: linear-gradient(180deg, oklch(0.6 0.12 280 / 24%), oklch(0.5 0.1 280 / 14%));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 0 0 1px oklch(0.8 0.08 280 / 14%);
+}
+.glass:focus-within {
+    border-color: oklch(0.78 0.1 280 / 35%);
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 16%),
+        0 0 0 3px oklch(0.7 0.13 280 / 14%),
+        0 10px 40px -8px oklch(0 0 0 / 55%);
+}

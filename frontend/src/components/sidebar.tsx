@@ -17,14 +17,15 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { isMac } from "@/components/window-controls"
 
 export function Sidebar() {
   const { threads, selectedId, select, remove, providers } = useLou()
   const providerName = (id: string) => providers.find((p) => p.info.id === id)?.info.name ?? id
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center justify-between px-4 py-3">
+    <aside className="glass-pane flex w-64 shrink-0 flex-col text-sidebar-foreground">
+      <div data-drag className={cn("flex items-center justify-between px-4 py-3", isMac && "pt-10")}>
         <span className="text-lg font-semibold tracking-tight">lou</span>
         <NewThreadDialog />
       </div>
@@ -40,8 +41,8 @@ export function Sidebar() {
             onClick={() => select(t.id)}
             onKeyDown={(e) => e.key === "Enter" && select(t.id)}
             className={cn(
-              "group flex cursor-pointer items-start gap-2 rounded-md px-2 py-2 text-sm hover:bg-sidebar-accent",
-              t.id === selectedId && "bg-sidebar-accent",
+              "group flex cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-white/5",
+              t.id === selectedId && "glass-chip hover:bg-transparent",
             )}
           >
             <MessageSquareIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />

@@ -13,7 +13,7 @@ export function Chat() {
 
   if (!thread) {
     return (
-      <div className="flex flex-1 animate-in flex-col items-center justify-center gap-2 text-muted-foreground fade-in duration-300">
+      <div data-drag className="flex flex-1 animate-in flex-col items-center justify-center gap-2 text-muted-foreground fade-in duration-300">
         <SparklesIcon className="size-6" />
         <p>Create a thread with the + button to start.</p>
       </div>
@@ -24,7 +24,7 @@ export function Chat() {
   const model = view?.session?.model || (thread.model !== "default" ? thread.model : "")
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-2 border-b px-5 py-3">
+      <header data-drag className="flex items-center gap-2 border-b border-white/6 py-3 pr-36 pl-5">
         <h2 key={thread.title} className="animate-in truncate font-medium fade-in duration-300">
           {thread.title}
         </h2>

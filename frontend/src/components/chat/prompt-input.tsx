@@ -69,7 +69,7 @@ export function PromptInput({ thread, provider, running }: { thread: store.Threa
   return (
     <div className="px-4 pb-4">
       <form ref={form} onSubmit={onSubmit} className="mx-auto max-w-3xl">
-        <InputGroup className="rounded-xl bg-card shadow-xs transition-[border-color,box-shadow] dark:bg-card">
+        <InputGroup className="glass rounded-2xl transition-[border-color,box-shadow] dark:bg-transparent">
           <InputGroupTextarea
             ref={input}
             autoFocus
@@ -111,11 +111,14 @@ export function PromptInput({ thread, provider, running }: { thread: store.Threa
               <TooltipTrigger asChild>
                 <InputGroupButton
                   type="submit"
-                  variant={stop ? "secondary" : "default"}
+                  variant={stop ? "secondary" : "ghost"}
                   size="icon-sm"
                   aria-label={stop ? "Stop" : "Send"}
                   disabled={!stop && !canSend}
-                  className="ml-auto size-7 rounded-lg transition-[background-color,opacity,transform] active:scale-90 disabled:opacity-30"
+                  className={cn(
+                    "ml-auto size-7 rounded-full transition-[background-color,opacity,transform] active:scale-90 disabled:opacity-30",
+                    !stop && "gloss hover:brightness-105",
+                  )}
                 >
                   {/* key: the icon swaps with a small pop instead of a hard cut */}
                   <span key={stop ? "stop" : "send"} className="flex animate-in zoom-in-50 fade-in duration-150">
