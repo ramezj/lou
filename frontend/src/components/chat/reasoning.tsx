@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/trace"
 import type { ItemView } from "@/lib/events"
 
-/** The agent's thinking. Shimmers while running, opens while it streams
- * and closes when done; if the user opens or closes it, their choice wins. */
+/** The agent's thinking: a line that shimmers while running. It stays
+ * closed unless the user opens it; opening and closing it automatically
+ * made everything below jump. */
 export const Reasoning = memo(function Reasoning({ item }: { item: ItemView }) {
   const running = item.status === "in_progress"
-  const [userOpen, setUserOpen] = useState<boolean>()
+  const [open, setOpen] = useState(false)
   const title = running ? "Thinking" : "Thought"
   const line = (
     <TraceLine status={running ? "running" : undefined}>
@@ -32,7 +33,7 @@ export const Reasoning = memo(function Reasoning({ item }: { item: ItemView }) {
 
   return (
     <Trace>
-      <TraceCollapsible open={userOpen ?? running} onOpenChange={setUserOpen}>
+      <TraceCollapsible open={open} onOpenChange={setOpen}>
         <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
         <TraceCollapsibleContent className="text-xs whitespace-pre-wrap">{item.text}</TraceCollapsibleContent>
       </TraceCollapsible>

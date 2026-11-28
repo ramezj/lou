@@ -15,13 +15,15 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { buildBlocks } from "@/lib/blocks"
+import { useDelayedFlag } from "@/lib/smooth-text"
 import type { ThreadView } from "@/lib/events"
 import { Appear } from "./appear"
 import { AssistantTurn } from "./turn"
 
-/** The thread, on the AI Elements Message Scroller: the user's message is
- * the scroll anchor, so it stays in view while the reply streams below, and
- * the view follows new output only while the user is at the live edge.
+/** The thread, on the AI Elements Message Scroller. It follows new output
+ * while the user is at the bottom and stays put if they scroll up. (No
+ * scroll anchor: anchoring the user's message at the top let long replies
+ * run off the bottom, which read as scrolling having stopped.)
  * Mount with key={threadId} so each thread gets its own scroll state. */
 export function MessageList({ view, empty }: { view?: ThreadView; empty: React.ReactNode }) {
   // Items present when the thread was opened are history: not animated.
@@ -32,11 +34,15 @@ export function MessageList({ view, empty }: { view?: ThreadView; empty: React.R
   const blocks = useMemo(() => (view ? buildBlocks(view.order, view.items) : []), [view?.order, view?.items])
   const approvals = useMemo(() => Object.values(view?.approvals ?? {}), [view?.approvals])
 
+  const last = view?.order.length ? view.items[view.order[view.order.length - 1]] : undefined
+  // "Working" covers real silences only (waiting for the model, a slow
+  // tool), not the instant between one item ending and the next starting.
+  const idle = !!view?.running && approvals.length === 0 && last?.status !== "in_progress"
+  const working = useDelayedFlag(idle, 400)
+
   if (!view) return <div className="flex-1" />
   if (blocks.length === 0 && !view.running) return <>{empty}</>
 
-  const last = view.order.length ? view.items[view.order[view.order.length - 1]] : undefined
-  const working = view.running && approvals.length === 0 && last?.status !== "in_progress"
   const lastReply = [...blocks].reverse().find((b) => b.kind === "assistant")
 
   return (
@@ -46,7 +52,7 @@ export function MessageList({ view, empty }: { view?: ThreadView; empty: React.R
           <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6 px-5 pt-6 pb-10">
             {blocks.map((b) =>
               b.kind === "user" ? (
-                <MessageScrollerItem key={b.id} messageId={b.id} scrollAnchor>
+                <MessageScrollerItem key={b.id} messageId={b.id}>
                   <Appear animate={isNew(b.id)}>
                     <Message align="end">
                       <MessageContent>
