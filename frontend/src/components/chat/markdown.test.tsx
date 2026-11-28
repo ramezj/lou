@@ -19,9 +19,10 @@ describe("MarkdownText", () => {
     expect(html).toContain("npm test")
   })
 
-  it("heals unfinished Markdown while streaming", () => {
+  it("heals unfinished Markdown", () => {
     // An unclosed ** mid-stream should render as bold, not as literal stars.
-    const html = render("This is **very", true)
+    // (Rendered as already-revealed text: a streaming message starts paced at 0.)
+    const html = render("This is **very")
     expect(html).not.toContain("**")
     expect(html).toContain("very")
   })

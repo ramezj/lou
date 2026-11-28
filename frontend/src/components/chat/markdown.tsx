@@ -1,7 +1,8 @@
-import { isValidElement, memo, type ReactNode } from "react"
+import { isValidElement, memo, useEffect, useState, type ReactNode } from "react"
 import { Streamdown, type AnimateOptions, type Components } from "streamdown"
 
 import { BrowserOpenURL } from "../../../wailsjs/runtime/runtime"
+import { useDelayedFlag, useSmoothText } from "@/lib/smooth-text"
 import { HighlightedCode } from "./code"
 
 /** The plain text inside rendered children. */
@@ -47,26 +48,50 @@ const components: Components = {
   ),
 }
 
-/** Words fade and un-blur in as they stream. */
-const animation: AnimateOptions = { animation: "blurIn", sep: "word", duration: 280, stagger: 8 }
+/** New words fade in. Opacity only: cheap, and the pacing does the rest. */
+const animation: AnimateOptions = { animation: "fadeIn", sep: "word", duration: 180, stagger: 0 }
 
-/** Assistant Markdown, rendered with Streamdown. While streaming it heals
- * unfinished Markdown (an open **, a half-written fence) and reveals new
- * words smoothly. Streamdown memoizes per block, so only the block being
- * written re-renders. */
-export const MarkdownText = memo(function MarkdownText({ text, streaming }: { text: string; streaming: boolean }) {
+/** Assistant Markdown, rendered with Streamdown.
+ *
+ * While streaming, the text is paced (useSmoothText) so bursts from the
+ * model appear at an even rate, and Streamdown heals unfinished Markdown
+ * (an open **, a half-written fence). It keeps animating until the paced
+ * text has caught up, so the end of a reply doesn't snap in. Streamdown
+ * memoizes per block, so only the block being written re-renders. */
+export const MarkdownText = memo(function MarkdownText({
+  id = "",
+  text,
+  streaming,
+  onSettled,
+}: {
+  id?: string
+  text: string
+  streaming: boolean
+  /** Called with id once a live reply has finished revealing. */
+  onSettled?: (id: string) => void
+}) {
+  const smooth = useSmoothText(text, streaming)
+  // History renders static. A live reply keeps animating a moment after
+  // the text catches up, so the last words finish fading instead of popping.
+  const [live] = useState(streaming)
+  const settled = useDelayedFlag(!streaming && smooth.caughtUp, 300)
+  const animating = live && !settled
+  // A reply that arrived already complete has nothing to reveal: settled now.
+  useEffect(() => {
+    if (!live || settled) onSettled?.(id)
+  }, [live, settled, onSettled, id])
   return (
     <Streamdown
       mode="streaming"
-      isAnimating={streaming}
+      isAnimating={animating}
       animated={animation}
-      caret={streaming ? "circle" : undefined}
+      caret={animating ? "circle" : undefined}
       controls={false}
       lineNumbers={false}
       components={components}
       className="text-sm leading-relaxed"
     >
-      {text}
+      {smooth.text}
     </Streamdown>
   )
 })

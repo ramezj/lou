@@ -1,4 +1,4 @@
-import { memo, useState } from "react"
+import { memo, useCallback, useState } from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
 import { agent } from "../../../wailsjs/go/models"
@@ -31,11 +31,15 @@ export function AssistantTurn({
 }) {
   const byItem = new Map(approvals.map((a) => [a.itemId, a]))
   const orphans = approvals.filter((a) => !a.itemId || !ids.includes(a.itemId))
-  const text = ids
-    .map((id) => items[id])
-    .filter((i) => i?.kind === "message")
-    .map((i) => i.text ?? "")
-    .join("\n\n")
+  const messages = ids.map((id) => items[id]).filter((i) => i?.kind === "message")
+  const text = messages.map((i) => i.text ?? "").join("\n\n")
+
+  // The footer waits until a live reply has finished revealing, so it
+  // doesn't appear under text that is still fading in.
+  const [settled, setSettled] = useState<ReadonlySet<string>>(new Set())
+  const markSettled = useCallback((id: string) => setSettled((s) => new Set(s).add(id)), [])
+  const lastMessage = messages[messages.length - 1]
+  const revealed = !lastMessage || !isNew(lastMessage.id) || settled.has(lastMessage.id)
 
   return (
     <Message>
@@ -44,7 +48,9 @@ export function AssistantTurn({
           const item = items[id]
           if (!item) return null
           if (item.kind === "message") {
-            return <MarkdownText key={id} text={item.text ?? ""} streaming={item.status === "in_progress"} />
+            return (
+              <MarkdownText key={id} id={id} text={item.text ?? ""} streaming={item.status === "in_progress"} onSettled={markSettled} />
+            )
           }
           const approval = byItem.get(id)
           return (
@@ -58,7 +64,7 @@ export function AssistantTurn({
         {orphans.map((a) => (
           <Confirmation key={a.id} approval={a} />
         ))}
-        {turn && turn.status !== "running" && <TurnFooter turn={turn} text={text} animate={isNew(ids[ids.length - 1])} />}
+        {turn && turn.status !== "running" && revealed && <TurnFooter turn={turn} text={text} animate={isNew(ids[ids.length - 1])} />}
       </MessageContent>
     </Message>
   )
