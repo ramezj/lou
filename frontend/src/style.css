@@ -228,8 +228,9 @@
 }
 
 /* ---------- Scrollbars ----------
- * A thin glass thumb with no arrows or track. It shows while the pointer is
- * over the scrolling area and brightens when grabbed. Chromium ignores these
+ * A slim glass thumb with no arrows or track. It is always faintly visible,
+ * brighter while the pointer is over the scrolling area, and brightest when
+ * hovered or grabbed. Chromium ignores these
  * ::-webkit-scrollbar rules on any element with a standard scrollbar-width or
  * scrollbar-color (Tailwind's scrollbar-thin sets them), so reset those.
  * no-scrollbar still hides bars through its own ::-webkit-scrollbar rule. */
@@ -238,8 +239,8 @@
     scrollbar-color: auto;
 }
 ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
     background: transparent;
 }
 ::-webkit-scrollbar-track,
@@ -256,14 +257,14 @@
     border: 3px solid transparent;
     border-radius: 9999px;
     background-clip: content-box;
-    background-color: transparent;
+    background-color: oklch(1 0 0 / 16%);
 }
 :hover::-webkit-scrollbar-thumb {
-    background-color: oklch(1 0 0 / 14%);
+    background-color: oklch(1 0 0 / 26%);
 }
 ::-webkit-scrollbar-thumb:hover {
-    background-color: oklch(1 0 0 / 28%);
+    background-color: oklch(1 0 0 / 40%);
 }
 ::-webkit-scrollbar-thumb:active {
-    background-color: oklch(1 0 0 / 40%);
+    background-color: oklch(1 0 0 / 52%);
 }
