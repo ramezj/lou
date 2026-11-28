@@ -1,11 +1,21 @@
 package claudecode
 
 import (
-	"path/filepath"
 	"strings"
 
 	"github.com/ramezj/lou/internal/agent"
 )
+
+// baseName returns the last element of a path, treating both / and \ as
+// separators. filepath.Base only knows the host OS's separator, but tool
+// inputs can carry Windows paths on any OS (and the reverse).
+func baseName(p string) string {
+	p = strings.TrimRight(p, `/\`)
+	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
+		return p[i+1:]
+	}
+	return p
+}
 
 // maxOutput caps tool output kept in events, so one huge command result
 // can't bloat the database or the UI.
@@ -35,13 +45,13 @@ func toolCall(name string, input map[string]any) agent.ToolCall {
 		}
 		if p != "" {
 			tc.Paths = []string{p}
-			tc.Title = filepath.Base(p)
+			tc.Title = baseName(p)
 		}
 	case "Read":
 		tc.Kind = agent.ToolRead
 		if p := str("file_path"); p != "" {
 			tc.Paths = []string{p}
-			tc.Title = filepath.Base(p)
+			tc.Title = baseName(p)
 		}
 	case "Grep", "Glob", "LS":
 		tc.Kind = agent.ToolSearch

@@ -377,6 +377,9 @@ func TestToolCallMapping(t *testing.T) {
 		{"Bash", map[string]any{"command": "npm test\nnpm run lint"}, agent.ToolCommand, "npm test …"},
 		{"PowerShell", map[string]any{"command": "Get-ChildItem"}, agent.ToolCommand, "Get-ChildItem"},
 		{"Edit", map[string]any{"file_path": filepath.Join("src", "app.ts")}, agent.ToolFileChange, "app.ts"},
+		// Paths of either style work on any OS.
+		{"Write", map[string]any{"file_path": `C:\work\notes\todo.md`}, agent.ToolFileChange, "todo.md"},
+		{"Read", map[string]any{"file_path": "/home/me/project/main.go"}, agent.ToolRead, "main.go"},
 		{"Read", map[string]any{"file_path": "README.md"}, agent.ToolRead, "README.md"},
 		{"Grep", map[string]any{"pattern": "TODO"}, agent.ToolSearch, "TODO"},
 		{"WebFetch", map[string]any{"url": "https://example.com"}, agent.ToolWeb, "https://example.com"},
