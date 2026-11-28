@@ -138,6 +138,19 @@ func (s *Store) SetProviderSession(ctx context.Context, threadID, sessionID, mod
 	return err
 }
 
+// UpdateThreadSettings changes a thread's model and permission mode.
+func (s *Store) UpdateThreadSettings(ctx context.Context, threadID, model, permissionMode string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE threads SET model = ?, permission_mode = ?, updated_at = ? WHERE id = ?`,
+		model, permissionMode, time.Now().UnixMilli(), threadID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // RenameThread changes a thread's title.
 func (s *Store) RenameThread(ctx context.Context, threadID, title string) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE threads SET title = ?, updated_at = ? WHERE id = ?`,
