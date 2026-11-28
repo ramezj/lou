@@ -31,7 +31,7 @@ provider never needs UI changes. See [`internal/agent`](internal/agent).
 
 - [x] **Phase 0:** provider-neutral core, SQLite store, dev provider, CI
 - [x] **Phase 1:** Claude Code adapter (stream-json, approvals, interrupt, resume)
-- [ ] **Phase 2:** chat UI: streaming Markdown, tool cards, approvals
+- [x] **Phase 2:** chat UI: highlighted Markdown, diffs in tool cards and approvals, smooth streaming
 - [ ] **Phase 3:** Codex adapter (app-server JSON-RPC)
 - [ ] **Phase 4:** built-in agent for any model (API keys, local models)
 - [ ] **Phase 5:** resume everywhere and first-run onboarding
@@ -56,6 +56,7 @@ On Linux you also need GTK and WebKitGTK development packages; see the
 wails dev          # run with hot reload
 wails build        # production build in build/bin
 go test ./internal/...
+cd frontend && npm test   # frontend unit tests
 ```
 
 The Claude Code adapter is tested against recorded, sanitized transcripts in
