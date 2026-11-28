@@ -53,7 +53,7 @@ On Linux you also need GTK and WebKitGTK development packages; see the
 [Wails installation guide](https://wails.io/docs/gettingstarted/installation).
 
 ```sh
-wails dev          # run with hot reload
+WAILS_DEV_ALLOWED_HOSTS=wails.localhost wails dev   # run with hot reload
 wails build        # production build in build/bin
 go test ./internal/...
 cd frontend && npm test   # frontend unit tests
@@ -70,6 +70,10 @@ LOU_LIVE_CLAUDE=1 go test ./internal/providers/claudecode -run TestLive -v
 
 The **Fake (dev)** provider needs no account. Ask it to "run tests" or "edit a
 file" to see tool calls and approval prompts.
+
+`WAILS_DEV_ALLOWED_HOSTS=wails.localhost` lets the app window reload fully during
+development; without it, full reloads are rejected and the window goes blank.
+In PowerShell: `$env:WAILS_DEV_ALLOWED_HOSTS="wails.localhost"; wails dev`.
 
 ### Layout
 
