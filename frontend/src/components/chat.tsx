@@ -31,7 +31,7 @@ export function Chat() {
       <MessageList threadId={thread.id} view={view} />
       {view && Object.values(view.approvals).map((a) => <ApprovalBar key={a.id} approval={a} />)}
       {view?.error && <div className="mx-5 mb-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{view.error}</div>}
-      <Composer running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
+      <Composer threadId={thread.id} running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
     </div>
   )
 }

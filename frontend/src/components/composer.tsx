@@ -1,19 +1,47 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { SendIcon, SquareIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useLou } from "@/lib/store"
 
-export function Composer({ running, canInterrupt }: { running: boolean; canInterrupt: boolean }) {
+/** Unsent text per thread, so switching threads doesn't lose a draft. */
+const drafts = new Map<string, string>()
+
+export function Composer({ threadId, running, canInterrupt }: { threadId: string; running: boolean; canInterrupt: boolean }) {
   const { send, interrupt } = useLou()
-  const [text, setText] = useState("")
+  const [text, setText] = useState(() => drafts.get(threadId) ?? "")
   const ref = useRef<HTMLTextAreaElement>(null)
+
+  // Switching threads: load that thread's draft and focus the input.
+  useEffect(() => {
+    setText(drafts.get(threadId) ?? "")
+    ref.current?.focus()
+  }, [threadId])
+
+  // Esc stops a running turn from anywhere in the window.
+  useEffect(() => {
+    if (!running || !canInterrupt) return
+    const onKey = (e: KeyboardEvent) => {
+      // Let open dialogs and menus handle their own Esc.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog],[role=menu],[role=listbox]")) {
+        void interrupt()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [running, canInterrupt, interrupt])
+
+  const update = (t: string) => {
+    setText(t)
+    if (t) drafts.set(threadId, t)
+    else drafts.delete(threadId)
+  }
 
   const submit = () => {
     const t = text.trim()
     if (!t || running) return
-    setText("")
+    update("")
     void send(t)
   }
 
@@ -24,19 +52,25 @@ export function Composer({ running, canInterrupt }: { running: boolean; canInter
           ref={ref}
           autoFocus
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => update(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault()
               submit()
             }
           }}
-          placeholder={running ? "Working… (Stop to interrupt)" : "Message lou… (Enter to send, Shift+Enter for a new line)"}
+          placeholder={
+            running
+              ? canInterrupt
+                ? "Working… press Esc to stop"
+                : "Working…"
+              : "Message lou… (Enter to send, Shift+Enter for a new line)"
+          }
           className="max-h-48 min-h-11 resize-none"
           rows={1}
         />
         {running && canInterrupt ? (
-          <Button size="icon" variant="destructive" aria-label="Stop" onClick={() => void interrupt()}>
+          <Button size="icon" variant="destructive" aria-label="Stop (Esc)" title="Stop (Esc)" onClick={() => void interrupt()}>
             <SquareIcon />
           </Button>
         ) : (
