@@ -35,11 +35,12 @@ jobs:
         run: go test -race -count=1 ./internal/...
       - name: Check gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - name: Frontend typecheck
+      - name: Frontend typecheck and tests
         working-directory: frontend
         run: |
           npm ci
           npx tsc --noEmit -p .
+          npm test
 
   build:
     name: Build (${{ matrix.os }})
