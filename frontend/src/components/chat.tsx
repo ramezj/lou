@@ -105,6 +105,15 @@ function ItemRow({ item }: { item: ItemView }) {
     )
   }
   if (item.kind === "reasoning") {
+    // Some providers (e.g. Claude Code) don't expose thinking text.
+    if (!item.text?.trim()) {
+      return (
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <BrainIcon className={cn("size-3.5", item.status === "in_progress" && "animate-pulse")} />
+          {item.status === "in_progress" ? "Thinking…" : "Thought"}
+        </div>
+      )
+    }
     return (
       <Collapsible>
         <CollapsibleTrigger className="group flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">

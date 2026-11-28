@@ -9,8 +9,9 @@ you can reach through an API key or a local endpoint, all in one interface.
 Built with Go and [Wails](https://wails.io), with a React and
 [shadcn/ui](https://ui.shadcn.com) frontend. It ships as a single small binary.
 
-> **Status: early development.** Nothing is usable yet beyond a scripted dev
-> provider. Follow along, open issues, or help build it.
+> **Status: early development.** Claude Code works end to end (streaming,
+> tool approvals, interrupt, resume). More providers are on the way. Follow
+> along, open issues, or help build it.
 
 ## How it works
 
@@ -29,7 +30,7 @@ provider never needs UI changes. See [`internal/agent`](internal/agent).
 ## Roadmap
 
 - [x] **Phase 0:** provider-neutral core, SQLite store, dev provider, CI
-- [ ] **Phase 1:** Claude Code adapter (stream-json, approvals, interrupt, resume)
+- [x] **Phase 1:** Claude Code adapter (stream-json, approvals, interrupt, resume)
 - [ ] **Phase 2:** chat UI: streaming Markdown, tool cards, approvals
 - [ ] **Phase 3:** Codex adapter (app-server JSON-RPC)
 - [ ] **Phase 4:** built-in agent for any model (API keys, local models)
@@ -57,6 +58,15 @@ wails build        # production build in build/bin
 go test ./internal/...
 ```
 
+The Claude Code adapter is tested against recorded, sanitized transcripts in
+[`internal/providers/claudecode/testdata`](internal/providers/claudecode/testdata),
+replayed by a fake `claude`, so CI needs no account. To run one real
+conversation against your installed `claude` (uses a little of your quota):
+
+```sh
+LOU_LIVE_CLAUDE=1 go test ./internal/providers/claudecode -run TestLive -v
+```
+
 The **Fake (dev)** provider needs no account. Ask it to "run tests" or "edit a
 file" to see tool calls and approval prompts.
 
@@ -64,7 +74,7 @@ file" to see tool calls and approval prompts.
 
 ```
 internal/agent/       canonical events and the Provider/Session interfaces
-internal/providers/   one package per provider (fake today; claudecode, codex, native next)
+internal/providers/   one package per provider: claudecode, fake (codex and native next)
 internal/store/       SQLite persistence (pure Go, no cgo)
 internal/threads/     thread manager: sessions ↔ store ↔ UI
 app.go                methods bound to the frontend
