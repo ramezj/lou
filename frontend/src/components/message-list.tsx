@@ -1,36 +1,98 @@
-import { useEffect, useRef } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { BrainIcon, ChevronRightIcon, LoaderIcon } from "lucide-react"
+import { ArrowDownIcon, BrainIcon, ChevronRightIcon, LoaderIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import type { ItemView, ThreadView } from "@/lib/events"
 import { cn } from "@/lib/utils"
 import { ToolCard } from "./tool-card"
 
-export function MessageList({ view }: { view?: ThreadView }) {
-  const end = useRef<HTMLDivElement>(null)
+/** How close to the bottom (px) still counts as "at the bottom". */
+const STICK_THRESHOLD = 48
+
+export function MessageList({ threadId, view }: { threadId: string; view?: ThreadView }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  // Follow new output only while the user is at the bottom.
+  const stick = useRef(true)
+  const [showJump, setShowJump] = useState(false)
+
+  const toBottom = useCallback(() => {
+    const el = scroller.current
+    if (el) el.scrollTop = el.scrollHeight
+    stick.current = true
+    setShowJump(false)
+  }, [])
+
+  const onScroll = () => {
+    const el = scroller.current
+    if (!el) return
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD
+    stick.current = atBottom
+    setShowJump(!atBottom)
+  }
+
+  // Whenever the content grows (streaming, new items, expanded cards),
+  // keep the bottom in view if we're following.
+  useLayoutEffect(() => {
+    const el = content.current
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      if (stick.current) toBottom()
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [toBottom])
+
+  // Opening a thread starts at the bottom.
+  useLayoutEffect(toBottom, [threadId, toBottom])
+
+  // Sending a message always jumps to it.
   const last = view?.order.length ? view.items[view.order[view.order.length - 1]] : undefined
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" })
-  }, [view?.order.length, last?.text, last?.tool?.output])
+    if (last?.kind === "message" && last.role === "user") toBottom()
+  }, [last?.id, last?.kind, last?.role, toBottom])
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-5 py-6">
-        {view?.order.map((id) => <ItemRow key={id} item={view.items[id]} />)}
-        {view?.running && last?.status !== "in_progress" && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <LoaderIcon className="size-4 animate-spin" /> Working…
-          </div>
-        )}
-        <div ref={end} />
+    <div className="relative min-h-0 flex-1">
+      <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto">
+        <div ref={content} className="mx-auto flex max-w-3xl flex-col gap-4 px-5 py-6">
+          {view?.order.map((id) => <ItemRow key={id} item={view.items[id]} />)}
+          {view?.running && last?.status !== "in_progress" && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <LoaderIcon className="size-4 animate-spin" /> Working…
+            </div>
+          )}
+        </div>
       </div>
+      {showJump && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
+          onClick={toBottom}
+        >
+          <ArrowDownIcon /> Jump to latest
+        </Button>
+      )}
     </div>
   )
 }
 
-function ItemRow({ item }: { item: ItemView }) {
+/** One item. Memoized: the reducer only replaces the item that changed, so
+ * streaming re-renders just the row being streamed into. Off-screen rows
+ * skip layout and paint via content-visibility. */
+const ItemRow = memo(function ItemRow({ item }: { item: ItemView }) {
+  return (
+    <div className="[contain-intrinsic-size:auto_64px] [content-visibility:auto]">
+      <ItemBody item={item} />
+    </div>
+  )
+})
+
+function ItemBody({ item }: { item: ItemView }) {
   if (item.kind === "message" && item.role === "user") {
     return (
       <div className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-secondary px-4 py-2.5 text-sm">{item.text}</div>

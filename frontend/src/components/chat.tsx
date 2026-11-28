@@ -28,7 +28,7 @@ export function Chat() {
         {thread.cwd && <span className="truncate font-mono text-xs text-muted-foreground">{thread.cwd}</span>}
         {view && <UsageLabel view={view} />}
       </header>
-      <MessageList view={view} />
+      <MessageList threadId={thread.id} view={view} />
       {view && Object.values(view.approvals).map((a) => <ApprovalBar key={a.id} approval={a} />)}
       {view?.error && <div className="mx-5 mb-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{view.error}</div>}
       <Composer running={!!view?.running} canInterrupt={provider?.capabilities.interrupt ?? false} />
