@@ -28,7 +28,7 @@ export function Confirmation({ approval }: { approval: agent.ApprovalRequest }) 
   return (
     <div className="flex animate-in flex-col gap-2 fade-in slide-in-from-bottom-2 duration-300 ease-out motion-reduce:animate-none">
       <Item variant="outline" size="sm" className="approval-glass rounded-surface">
-        <ItemMedia variant="icon" className="border-orange-soft/30 bg-orange/10 text-orange-soft">
+        <ItemMedia variant="icon" className="border-reason/30 bg-reason/10 text-reason">
           <ShieldQuestionIcon />
         </ItemMedia>
         <ItemContent>
