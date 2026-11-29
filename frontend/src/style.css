@@ -204,6 +204,7 @@
 /* Menus, selects and dialogs are dark frosted glass. */
 [data-slot="select-content"],
 [data-slot="dropdown-menu-content"],
+[data-slot="popover-content"],
 [data-slot="dialog-content"] {
     background: rgb(21 21 23 / 95%);
     border: 1px solid var(--line-strong);
