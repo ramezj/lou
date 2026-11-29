@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { Chat } from "@/components/chat"
 import { SettingsDialog } from "@/components/settings/settings-dialog"
@@ -25,7 +25,7 @@ export default function App() {
       return true
     }
   })
-  const toggleSidebar = () => {
+  const toggleSidebar = useCallback(() => {
     setSidebarOpen((open) => {
       try {
         localStorage.setItem(SIDEBAR, open ? "closed" : "open")
@@ -34,7 +34,19 @@ export default function App() {
       }
       return !open
     })
-  }
+  }, [])
+
+  // Ctrl/Cmd+B toggles the sidebar.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
+        e.preventDefault()
+        toggleSidebar()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [toggleSidebar])
 
   // The inset layout (shadcn's sidebar variant="inset"): the sidebar sits on
   // the window background and the main area is a rounded card beside it.

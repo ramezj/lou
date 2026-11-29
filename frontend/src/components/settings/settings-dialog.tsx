@@ -1,11 +1,12 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
+import { KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { AppearancePage } from "./appearance"
 import { GeneralPage } from "./general"
+import { KeyboardPage } from "./keyboard"
 
 export interface Page {
   id: string
@@ -39,6 +40,16 @@ export const pages: Page[] = [
     description: "Make lou look the way you like.",
     keywords: "accent colour color translucent acrylic size zoom text",
     body: AppearancePage,
+  },
+  {
+    id: "keyboard",
+    group: "App",
+    label: "Keyboard",
+    icon: KeyboardIcon,
+    title: "Keyboard",
+    description: "The shortcuts lou understands.",
+    keywords: "shortcuts keys hotkeys",
+    body: KeyboardPage,
   },
 ]
 
