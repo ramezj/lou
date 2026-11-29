@@ -25,7 +25,8 @@ export interface Settings {
   translucent: boolean
   /** The accent used for reasoning and focus. */
   accent: string
-  /** Interface text size in px; everything scales with it. */
+  /** Interface text size in px. 13 is the design size; the whole window
+   * zooms in proportion. */
   textSize: number
 }
 
@@ -38,7 +39,7 @@ export const defaults: Settings = {
   showUsage: true,
   translucent: true,
   accent: "#8fa8ff",
-  textSize: 16,
+  textSize: 13,
 }
 
 export const accents = ["#8fa8ff", "#6ccb8e", "#f2c46d", "#f07178", "#c4a7ff", "#f2f2f3"]
