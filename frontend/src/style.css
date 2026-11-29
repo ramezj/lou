@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "streamdown/styles.css";
 
 /* Streamdown renders Markdown with Tailwind classes; let Tailwind see them. */
@@ -50,6 +51,10 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --color-orange: var(--orange);
+    --color-orange-soft: var(--orange-soft);
+    --color-faint: var(--faint);
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 }
 
 :root {
@@ -87,38 +92,43 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
+
+/* lou is dark-only: warm near-black with San Francisco orange (lou.pen). */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0b0a0a;
+    --foreground: #f4efea;
+    --card: #120e0c;
+    --card-foreground: #f4efea;
+    --popover: #140f0c;
+    --popover-foreground: #f4efea;
+    --primary: #f4efea;
+    --primary-foreground: #1a1210;
+    --secondary: #1c1714;
+    --secondary-foreground: #f4efea;
+    --muted: #1c1714;
+    --muted-foreground: #9a938d;
+    --accent: #221b17;
+    --accent-foreground: #f4efea;
+    --destructive: #f07c6c;
+    --border: rgb(255 255 255 / 8%);
+    --input: rgb(255 255 255 / 10%);
+    --ring: rgb(240 160 90 / 55%);
+    --chart-1: #f0a05a;
+    --chart-2: #e2611b;
+    --chart-3: #9a938d;
+    --chart-4: #6b6560;
+    --chart-5: #3b1c10;
+    --sidebar: #0f0e0e;
+    --sidebar-foreground: #f4efea;
+    --sidebar-primary: #e2611b;
+    --sidebar-primary-foreground: #fff4ea;
+    --sidebar-accent: rgb(255 255 255 / 5%);
+    --sidebar-accent-foreground: #f4efea;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: rgb(240 160 90 / 55%);
+    --orange: #e2611b;
+    --orange-soft: #f0a05a;
+    --faint: #6b6560;
 }
 
 @layer base {
@@ -126,105 +136,109 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-sidebar text-foreground;
     }
   html {
     @apply font-sans;
     }
 }
 
-/* ---------- Glossy glass ----------
- * The window shows the system backdrop through the page (see main.go). The
- * shell adds a faint tinted glow so the glass has something to catch, and
- * each surface is a translucent pane with a lit top edge. */
-
-.app-shell {
-    background:
-        radial-gradient(60rem 40rem at 85% -10%, oklch(0.55 0.16 280 / 13%), transparent 70%),
-        radial-gradient(50rem 36rem at -10% 110%, oklch(0.6 0.13 200 / 9%), transparent 70%),
-        oklch(0.11 0.003 270);
-}
-.translucent body { background: transparent; }
-
-/* The frameless window is dragged by its headers; their controls aren't. */
+/* The frameless window is dragged by its title bar; its controls aren't. */
 [data-drag] { --wails-draggable: drag; }
 [data-drag] :is(button, a, input, select, [role=button], [data-slot=badge]) { --wails-draggable: no-drag; }
-.translucent .app-shell {
+
+/* ---------- Glass and gloss ----------
+ * Gloss goes on things that float over the dithered backdrop or get
+ * clicked; reading surfaces stay matte. These rules are unlayered so they
+ * win over Tailwind utilities (which live in cascade layers). */
+
+/* The composer: a frosted outer shell around a darker input card. */
+.composer-shell {
     background:
-        radial-gradient(60rem 40rem at 85% -10%, oklch(0.55 0.16 280 / 12%), transparent 70%),
-        radial-gradient(50rem 36rem at -10% 110%, oklch(0.6 0.13 200 / 8%), transparent 70%),
-        oklch(0.1 0.004 270 / 80%);
+        linear-gradient(180deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2%) 45%, rgb(255 255 255 / 3%)),
+        rgb(26 19 15 / 78%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    backdrop-filter: blur(30px) saturate(140%);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 70%);
+}
+.composer-card {
+    background: rgb(13 10 9 / 88%);
+    border: 1px solid rgb(255 255 255 / 6%);
+    transition: border-color 150ms;
+}
+.composer-card:focus-within {
+    border-color: rgb(240 160 90 / 28%);
 }
 
-    /* A pane: sidebar, header. */
-    .glass-pane {
-        background: linear-gradient(180deg, oklch(1 0 0 / 3%), oklch(1 0 0 / 1%));
-        box-shadow: inset -1px 0 0 oklch(1 0 0 / 7%);
-    }
+/* A glossy cream pill: send, the primary action of a card. */
+.gloss {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(180deg, #fff, #e9e2dc 50%, #c9bfb6);
+    color: #1a1210;
+    border: 1px solid rgb(255 255 255 / 40%);
+    box-shadow:
+        inset 0 -2px 3px rgb(0 0 0 / 19%),
+        0 4px 14px rgb(226 97 27 / 40%);
+}
+.gloss::before {
+    content: "";
+    position: absolute;
+    inset: 1px 2px 50% 2px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgb(255 255 255 / 90%), rgb(255 255 255 / 0%));
+    pointer-events: none;
+}
+.gloss:hover { filter: brightness(1.04); }
+.gloss:disabled { filter: none; opacity: 0.35; box-shadow: none; }
 
-    /* A floating glass card with a lit top edge and a soft drop shadow. */
-    .glass {
-        background: linear-gradient(180deg, oklch(1 0 0 / 5.5%), oklch(1 0 0 / 2%));
-        border-color: oklch(1 0 0 / 10%);
-        backdrop-filter: blur(24px) saturate(160%);
-        box-shadow:
-            inset 0 1px 0 oklch(1 0 0 / 14%),
-            inset 0 0 0 1px oklch(1 0 0 / 3%),
-            0 10px 40px -8px oklch(0 0 0 / 55%);
-    }
+/* The selected row: a glass chip (sidebar threads, menu items). */
+.glass-chip {
+    background: linear-gradient(180deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 3%));
+    border: 1px solid rgb(255 255 255 / 9%);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+}
 
-    /* A glossy pill: a bright gradient with a specular highlight. */
-    .gloss {
-        position: relative;
-        isolation: isolate;
-        background: linear-gradient(180deg, oklch(0.99 0 0), oklch(0.82 0.01 270));
-        color: oklch(0.18 0 0);
-        box-shadow:
-            inset 0 1px 0 oklch(1 0 0 / 90%),
-            inset 0 -1px 0 oklch(0 0 0 / 18%),
-            0 2px 10px -2px oklch(0.7 0.1 280 / 50%);
-    }
-    .gloss::before {
-        content: "";
-        position: absolute;
-        inset: 1px 1px 50% 1px;
-        z-index: -1;
-        border-radius: inherit;
-        background: linear-gradient(180deg, oklch(1 0 0 / 75%), oklch(1 0 0 / 0%));
-        pointer-events: none;
-    }
-
-    /* The selected thread in the sidebar. */
-    .glass-chip {
-        background: linear-gradient(180deg, oklch(1 0 0 / 8%), oklch(1 0 0 / 3%));
-        box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 0 0 1px oklch(1 0 0 / 6%);
-    }
-
-/* Menus, popovers and dialogs become frosted glass too. */
+/* Menus, selects and dialogs are dark frosted glass. */
 [data-slot="select-content"],
 [data-slot="dropdown-menu-content"],
 [data-slot="dialog-content"] {
-    background-color: oklch(0.16 0.005 270 / 82%);
-    backdrop-filter: blur(28px) saturate(170%);
-    border-color: oklch(1 0 0 / 10%);
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), 0 16px 48px -12px oklch(0 0 0 / 60%);
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
+        rgb(20 15 12 / 90%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 65%);
+    --tw-ring-shadow: 0 0 #0000;
 }
 [data-slot="dialog-overlay"] {
-    background-color: oklch(0 0 0 / 35%);
+    background-color: rgb(0 0 0 / 40%);
     backdrop-filter: blur(4px);
 }
 
-/* The user's message bubble: a tinted glass bubble. */
+/* Your messages: warm tinted glass. */
 [data-slot="bubble-content"] {
-    background: linear-gradient(180deg, oklch(0.55 0.12 280 / 20%), oklch(0.45 0.1 280 / 12%));
-    box-shadow: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 0 0 1px oklch(0.8 0.08 280 / 14%);
+    background: linear-gradient(180deg, rgb(226 97 27 / 20%), rgb(226 97 27 / 8%));
+    border: 1px solid rgb(240 160 90 / 22%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
+    color: #fbefe6;
 }
-.glass:focus-within {
-    border-color: oklch(0.78 0.1 280 / 35%);
-    box-shadow:
-        inset 0 1px 0 oklch(1 0 0 / 16%),
-        0 0 0 3px oklch(0.7 0.13 280 / 14%),
-        0 10px 40px -8px oklch(0 0 0 / 55%);
+
+/* An approval waiting on you: orange-tinted glass. */
+.approval-glass {
+    background:
+        linear-gradient(180deg, rgb(226 97 27 / 15%), rgb(226 97 27 / 3%)),
+        rgb(26 18 13 / 90%);
+    border: 1px solid rgb(240 160 90 / 30%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), 0 12px 32px rgb(0 0 0 / 50%);
+    backdrop-filter: blur(16px);
+}
+
+/* The San Francisco backdrop, pre-dithered (see assets/). */
+.backdrop-img {
+    user-select: none;
+    pointer-events: none;
 }
 
 /* ---------- Scrollbars ----------
