@@ -63,7 +63,11 @@ export function ModelPicker({
             "hover:bg-white/6 disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-white/8",
           )}
         >
-          <AgentLogo id={providerId} className="size-3.5" />
+          {/* Brand marks fill their whole box, line icons leave ~1px around
+              their stroke; a 12px mark in the 14px slot lines it up with them. */}
+          <span className="flex size-3.5 shrink-0 items-center justify-center">
+            <AgentLogo id={providerId} className="size-3!" />
+          </span>
           <span className="text-muted-foreground">{current?.info.name ?? "Pick an agent"}</span>
           {current && (
             <>

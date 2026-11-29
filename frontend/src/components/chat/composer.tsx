@@ -142,14 +142,14 @@ function WorkspaceBar({
   const prefix = useSettings((s) => s.branchPrefix)
   const folder = (
     <>
-      <FolderIcon className="size-[13px] shrink-0 text-faint" />
+      <FolderIcon className="size-3.5 shrink-0 text-faint" />
       <span className="max-w-56 truncate">{cwd ? baseName(cwd) : onPick ? "Choose a folder" : "Home folder"}</span>
     </>
   )
   const inWorktree = newWorktree || git.worktree
   const env = (
     <>
-      {inWorktree ? <FolderGit2Icon className="size-[13px] text-reason" /> : <MonitorIcon className="size-[13px] text-muted-foreground" />}
+      {inWorktree ? <FolderGit2Icon className="size-3.5 text-reason" /> : <MonitorIcon className="size-3.5 text-muted-foreground" />}
       {newWorktree ? "New worktree" : git.worktree ? "Worktree" : "Local"}
     </>
   )
@@ -180,7 +180,7 @@ function WorkspaceBar({
       )}
       {git.branch && (
         <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <GitBranchIcon className="size-[13px] shrink-0 text-faint" />
+          <GitBranchIcon className="size-3.5 shrink-0 text-faint" />
           <span className="max-w-48 truncate">{newWorktree ? `${prefix}…` : git.branch}</span>
         </span>
       )}
