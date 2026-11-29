@@ -27,7 +27,7 @@ export function Chat() {
   if (!thread) {
     return (
       <div className="relative flex flex-1 items-center justify-center px-6">
-        <div className="flex w-full max-w-[720px] animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-2 duration-500">
+        <div className="flex w-full max-w-[800px] animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-2 duration-500">
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-[28px] font-medium tracking-[-0.02em]">What should we build?</h1>
             <p className="text-sm text-faint">Pick an agent, point it at a folder, and describe the task.</p>

@@ -36,6 +36,7 @@ function ComposerFrame({
   placeholder,
   inputRef,
   disabled,
+  tall,
   tools,
   action,
   footer,
@@ -45,6 +46,8 @@ function ComposerFrame({
   onSubmit: () => void
   placeholder: string
   inputRef?: React.Ref<HTMLTextAreaElement>
+  /** Room for three lines before typing (the home screen). */
+  tall?: boolean
   disabled?: boolean
   tools: ReactNode
   action: ReactNode
@@ -81,7 +84,7 @@ function ComposerFrame({
               }
             }}
             placeholder={placeholder}
-            className="field-sizing-content block max-h-60 min-h-[22px] w-full resize-none bg-transparent p-0 text-[15px] leading-normal text-foreground outline-none placeholder:text-faint disabled:cursor-not-allowed"
+            className={cn("field-sizing-content block max-h-60 w-full resize-none bg-transparent p-0 text-[15px] leading-normal text-foreground outline-none placeholder:text-faint disabled:cursor-not-allowed", tall ? "min-h-[67px]" : "min-h-[22px]")}
           />
         </div>
         <div className="flex min-w-0 items-center gap-0.5 pr-2 pb-2 pl-1.5">
@@ -350,6 +353,7 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
 
   return (
     <ComposerFrame
+      tall
       text={text}
       onText={onText}
       onSubmit={submit}
