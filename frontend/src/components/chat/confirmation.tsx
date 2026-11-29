@@ -46,7 +46,7 @@ export function Confirmation({ approval }: { approval: agent.ApprovalRequest }) 
               variant={o.decision === "allow" ? "default" : "outline"}
               className={
                 o.decision === "allow"
-                  ? "gloss rounded-control px-3.5 font-semibold"
+                  ? "solid-action rounded-control px-3.5 font-semibold"
                   : cn("rounded-control border-white/10 bg-white/4 hover:bg-white/8", o.decision === "deny" && "text-[#f2a497]")
               }
               onClick={() => respond(approval.id, o.decision)}

@@ -64,6 +64,10 @@
     --color-orange: var(--orange);
     --color-orange-soft: var(--orange-soft);
     --color-faint: var(--faint);
+    --color-panel: var(--panel);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-reason: var(--reason);
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 }
 
@@ -103,7 +107,7 @@
 }
 
 
-/* lou is dark-only: neutral near-black with an orange accent. */
+/* lou is dark-only: neutral near-black, with one soft blue for reasoning. */
 .dark {
     --background: #0a0a0b;
     --foreground: #f2f2f3;
@@ -122,7 +126,7 @@
     --destructive: #f07c6c;
     --border: rgb(255 255 255 / 8%);
     --input: rgb(255 255 255 / 10%);
-    --ring: rgb(240 160 90 / 55%);
+    --ring: rgb(255 255 255 / 25%);
     --chart-1: #f0a05a;
     --chart-2: #e2611b;
     --chart-3: #96969c;
@@ -135,10 +139,14 @@
     --sidebar-accent: rgb(255 255 255 / 5%);
     --sidebar-accent-foreground: #f2f2f3;
     --sidebar-border: rgb(255 255 255 / 8%);
-    --sidebar-ring: rgb(240 160 90 / 55%);
+    --sidebar-ring: rgb(255 255 255 / 25%);
     --orange: #e2611b;
     --orange-soft: #f0a05a;
     --faint: #66666c;
+    --panel: #111113;
+    --line: rgb(255 255 255 / 7%);
+    --line-strong: rgb(255 255 255 / 12%);
+    --reason: #8fa8ff;
 }
 
 @layer base {
@@ -157,107 +165,83 @@
 [data-drag] { --wails-draggable: drag; }
 [data-drag] :is(button, a, input, select, [role=button], [data-slot=badge]) { --wails-draggable: no-drag; }
 
-/* ---------- Glass and gloss ----------
- * Gloss goes on things that float or get
- * clicked; reading surfaces stay matte. These rules are unlayered so they
- * win over Tailwind utilities (which live in cascade layers). */
+/* ---------- Glass ----------
+ * Flat, translucent fills with a 1px border and background blur. No
+ * gradients and no inner highlights: every border is one even colour. These
+ * rules are unlayered so they win over Tailwind utilities (which live in
+ * cascade layers). */
 
-/* The composer: a frosted outer shell around a darker input card. */
+/* The composer: a glass shell around a solid input card. The card sits 4px
+ * inside the shell, so its corner is the shell's minus that padding. */
 .composer-shell {
-    background:
-        linear-gradient(180deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2%) 45%, rgb(255 255 255 / 3%)),
-        rgb(24 24 27 / 78%);
-    border: 1px solid rgb(255 255 255 / 8%);
-    backdrop-filter: blur(30px) saturate(140%);
-    box-shadow: 0 24px 64px rgb(0 0 0 / 70%);
+    background: rgb(255 255 255 / 3%);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 }
 .composer-card {
-    background: rgb(12 12 14 / 88%);
-    border: 1px solid rgb(255 255 255 / 6%);
+    background: var(--panel);
+    border: 1px solid var(--line);
     transition: border-color 150ms;
 }
 .composer-card:focus-within {
-    border-color: rgb(240 160 90 / 28%);
+    border-color: var(--line-strong);
 }
 
-/* A glossy cream pill: send, the primary action of a card. */
-.gloss {
-    position: relative;
-    isolation: isolate;
-    background: linear-gradient(180deg, #fff, #e4e4e7 50%, #c4c4c9);
-    color: #18181b;
-    border: 1px solid rgb(255 255 255 / 40%);
-    box-shadow:
-        inset 0 -2px 3px rgb(0 0 0 / 19%),
-        0 4px 14px rgb(255 255 255 / 10%);
+/* The primary action (send): a solid light square. */
+.solid-action {
+    background: var(--foreground);
+    color: var(--background);
 }
-.gloss::before {
-    content: "";
-    position: absolute;
-    inset: 1px 2px 50% 2px;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(180deg, rgb(255 255 255 / 90%), rgb(255 255 255 / 0%));
-    pointer-events: none;
-}
-.gloss:hover { filter: brightness(1.04); }
-.gloss:disabled { filter: none; opacity: 0.35; box-shadow: none; }
+.solid-action:hover { background: #ffffff; }
+.solid-action:disabled { opacity: 0.35; }
 
-/* The selected row: a glass chip (sidebar threads, menu items). */
+/* The selected row in the sidebar and in menus. */
 .glass-chip {
-    background: linear-gradient(180deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 3%));
-    border: 1px solid rgb(255 255 255 / 9%);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+    background: rgb(255 255 255 / 6%);
 }
 
 /* Menus, selects and dialogs are dark frosted glass. */
 [data-slot="select-content"],
 [data-slot="dropdown-menu-content"],
 [data-slot="dialog-content"] {
-    background:
-        linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
-        rgb(19 19 22 / 90%);
-    border: 1px solid rgb(255 255 255 / 10%);
-    backdrop-filter: blur(24px) saturate(140%);
-    box-shadow: 0 18px 48px rgb(0 0 0 / 65%);
+    background: rgb(21 21 23 / 95%);
+    border: 1px solid var(--line-strong);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 50%);
     --tw-ring-shadow: 0 0 #0000;
 }
 [data-slot="dialog-overlay"] {
-    background-color: rgb(0 0 0 / 40%);
-    backdrop-filter: blur(4px);
+    background-color: rgb(0 0 0 / 65%);
 }
 
 /* Your messages: light glass. */
 [data-slot="bubble-content"] {
-    background: linear-gradient(180deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 5%));
-    border: 1px solid rgb(255 255 255 / 10%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
-    color: #f4f4f5;
+    background: rgb(255 255 255 / 5%);
+    border: 1px solid var(--line);
+    color: var(--foreground);
 }
 
-/* An approval waiting on you: dark glass with an orange edge. */
+/* An approval waiting on you: glass with an accent edge. */
 .approval-glass {
-    background:
-        linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
-        rgb(24 24 27 / 90%);
-    border: 1px solid rgb(240 160 90 / 30%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), 0 12px 32px rgb(0 0 0 / 50%);
+    background: rgb(24 24 27 / 92%);
+    border: 1px solid rgb(143 168 255 / 30%);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
     backdrop-filter: blur(16px);
 }
 
-/* The window and the main card. The card is a dark glass pane with a lit
- * top edge. */
-.app-shell { background: var(--sidebar); }
+/* The window and the main card. */
+.app-shell { background: var(--background); }
 /* In lou's window the system Acrylic shows through: the sidebar side is
  * thin tinted glass and the card a denser pane over it. */
 .translucent body { background: transparent; }
 .translucent .app-shell { background: rgb(10 10 12 / 55%); }
 .main-glass {
-    background:
-        linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%) 40%, transparent),
-        rgb(16 16 18);
-    border: 1px solid rgb(255 255 255 / 8%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 8px 30px rgb(0 0 0 / 50%);
+    background: rgb(16 16 18);
+    border: 1px solid var(--line);
+}
+.translucent .main-glass {
+    background: rgb(16 16 18 / 95%);
 }
 
 /* ---------- Scrollbars ----------
@@ -300,10 +284,4 @@
 }
 ::-webkit-scrollbar-thumb:active {
     background-color: oklch(1 0 0 / 52%);
-}
-
-.translucent .main-glass {
-    background:
-        linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1%) 40%, transparent),
-        rgb(16 16 18 / 80%);
 }

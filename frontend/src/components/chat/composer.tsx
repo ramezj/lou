@@ -82,7 +82,7 @@ function SendButton({ stop, disabled }: { stop: boolean; disabled: boolean }) {
           type="submit"
           aria-label={stop ? "Stop" : "Send"}
           disabled={disabled}
-          className="gloss ml-1 flex size-8 shrink-0 items-center justify-center rounded-full transition-[transform,opacity,filter] active:scale-90"
+          className="solid-action flex size-7 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color] active:scale-95"
         >
           <span key={stop ? "stop" : "send"} className="flex animate-in zoom-in-50 fade-in duration-150">
             {stop ? <span className="size-2.5 rounded-[2px] bg-current" /> : <ArrowUpIcon className="size-4" />}
