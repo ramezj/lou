@@ -106,6 +106,17 @@ func (a *App) ListProviders() []ProviderView {
 	return out
 }
 
+// RefreshProviders checks every agent again, ignoring cached results, and
+// returns them like ListProviders.
+func (a *App) RefreshProviders() []ProviderView {
+	for _, p := range a.providers.List() {
+		if f, ok := p.(agent.Forgetter); ok {
+			f.Forget()
+		}
+	}
+	return a.ListProviders()
+}
+
 // ListThreads returns all threads, most recent first.
 func (a *App) ListThreads() ([]store.Thread, error) {
 	return a.store.ListThreads(a.ctx)

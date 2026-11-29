@@ -20,6 +20,8 @@ export function ListThreads():Promise<Array<store.Thread>>;
 
 export function PickDirectory():Promise<string>;
 
+export function RefreshProviders():Promise<Array<main.ProviderView>>;
+
 export function RespondApproval(arg1:string,arg2:string,arg3:agent.Decision):Promise<void>;
 
 export function SendMessage(arg1:string,arg2:string):Promise<void>;

@@ -123,3 +123,10 @@ var efforts = []agent.Effort{
 	{ID: "xhigh", Label: "Extra high", Description: "Even deeper thinking"},
 	{ID: "max", Label: "Max", Description: "No limit on thinking"},
 }
+
+// Forget drops the cached status so the next Detect checks again.
+func (p *Provider) Forget() {
+	p.mu.Lock()
+	p.statusAt = time.Time{}
+	p.mu.Unlock()
+}

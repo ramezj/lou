@@ -112,6 +112,13 @@ type Provider interface {
 	StartSession(ctx context.Context, opts SessionOptions, emit Emit) (Session, error)
 }
 
+// Forgetter is implemented by providers that cache what Detect or Models
+// found. Forget drops the cache so the next call checks again, e.g. after
+// the user installs or signs in to an agent.
+type Forgetter interface {
+	Forget()
+}
+
 // Session is a live conversation with a provider.
 //
 // Send starts a turn and returns once the input is accepted; the turn's

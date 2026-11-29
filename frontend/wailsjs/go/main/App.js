@@ -30,6 +30,10 @@ export function PickDirectory() {
   return window['go']['main']['App']['PickDirectory']();
 }
 
+export function RefreshProviders() {
+  return window['go']['main']['App']['RefreshProviders']();
+}
+
 export function RespondApproval(arg1, arg2, arg3) {
   return window['go']['main']['App']['RespondApproval'](arg1, arg2, arg3);
 }

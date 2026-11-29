@@ -138,3 +138,10 @@ func (p *Provider) StartSession(_ context.Context, opts agent.SessionOptions, em
 		p.mu.Unlock()
 	})
 }
+
+// Forget drops the cached status so the next Detect checks again.
+func (p *Provider) Forget() {
+	p.mu.Lock()
+	p.statusAt = time.Time{}
+	p.mu.Unlock()
+}

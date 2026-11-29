@@ -238,3 +238,10 @@ func effortLabel(id string) string {
 	}
 	return strings.ToUpper(id[:1]) + id[1:]
 }
+
+// Forget drops the cached status and model list so both are read again.
+func (p *Provider) Forget() {
+	p.mu.Lock()
+	p.statusAt, p.models = time.Time{}, nil
+	p.mu.Unlock()
+}
