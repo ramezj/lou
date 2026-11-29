@@ -51,6 +51,9 @@ type PermissionMode struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
+	// Danger marks modes that let the agent act without asking (the UI sets
+	// them apart and tints them red).
+	Danger bool `json:"danger,omitempty"`
 }
 
 // Capabilities tells the UI which controls to show for a provider.

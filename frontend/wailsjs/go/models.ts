@@ -128,6 +128,7 @@ export namespace agent {
 	    id: string;
 	    label: string;
 	    description?: string;
+	    danger?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new PermissionMode(source);
@@ -138,6 +139,7 @@ export namespace agent {
 	        this.id = source["id"];
 	        this.label = source["label"];
 	        this.description = source["description"];
+	        this.danger = source["danger"];
 	    }
 	}
 	export class Capabilities {

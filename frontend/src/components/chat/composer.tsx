@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { baseName } from "@/lib/language"
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { isDangerMode, modeIcon, modelIcon, PickerMenu, StatusDot, toolbarItem } from "./picker-menu"
+import { modeIcon, modelIcon, PickerMenu, StatusDot, toolbarItem } from "./picker-menu"
 
 /** The composer, as designed in lou.pen: a frosted glass shell around a
  * darker input card. The card holds the message and a toolbar (agent,
@@ -124,7 +124,7 @@ const modeOptions = (p?: main.ProviderView) =>
     label: m.label,
     description: m.description,
     icon: modeIcon(m.id),
-    danger: isDangerMode(m.id),
+    danger: !!m.danger,
   }))
 
 const pick = (options: { value: string }[], v: string) => (options.some((o) => o.value === v) ? v : (options[0]?.value ?? ""))

@@ -49,7 +49,7 @@ func (p *Provider) Capabilities() agent.Capabilities {
 			{ID: "default", Label: "Ask before edits", Description: "Asks before running commands or changing files"},
 			{ID: "acceptEdits", Label: "Accept edits", Description: "Edits files freely, asks before commands"},
 			{ID: "plan", Label: "Plan only", Description: "Read-only. Proposes a plan first"},
-			{ID: "bypassPermissions", Label: "Bypass permissions", Description: "Never asks. Use with care"},
+			{ID: "bypassPermissions", Label: "Bypass permissions", Description: "Never asks. Use with care", Danger: true},
 		},
 	}
 }

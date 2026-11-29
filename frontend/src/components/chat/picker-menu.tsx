@@ -149,5 +149,3 @@ export function modeIcon(id: string): ReactNode {
   if (id.startsWith("bypass")) return <ShieldOffIcon />
   return <ShieldIcon />
 }
-
-export const isDangerMode = (id: string) => id.startsWith("bypass")
