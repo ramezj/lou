@@ -63,6 +63,9 @@ func buildArgs(opts agent.SessionOptions) []string {
 	if opts.PermissionMode != "" {
 		args = append(args, "--permission-mode", opts.PermissionMode)
 	}
+	if opts.Effort != "" {
+		args = append(args, "--effort", opts.Effort)
+	}
 	if opts.ResumeID != "" {
 		args = append(args, "--resume", opts.ResumeID)
 	}

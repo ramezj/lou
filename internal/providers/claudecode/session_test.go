@@ -150,13 +150,16 @@ func TestSessionCloseStopsProcess(t *testing.T) {
 }
 
 func TestBuildArgs(t *testing.T) {
-	got := strings.Join(buildArgs(agent.SessionOptions{Model: "opus", PermissionMode: "plan", ResumeID: "abc"}), " ")
-	for _, want := range []string{"--input-format stream-json", "--output-format stream-json", "--permission-prompt-tool stdio", "--model opus", "--permission-mode plan", "--resume abc"} {
+	got := strings.Join(buildArgs(agent.SessionOptions{Model: "opus", PermissionMode: "plan", Effort: "max", ResumeID: "abc"}), " ")
+	for _, want := range []string{"--input-format stream-json", "--output-format stream-json", "--permission-prompt-tool stdio", "--model opus", "--permission-mode plan", "--effort max", "--resume abc"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("args %q missing %q", got, want)
 		}
 	}
 	if strings.Contains(strings.Join(buildArgs(agent.SessionOptions{Model: defaultModel}), " "), "--model") {
 		t.Error("default model should not pass --model")
+	}
+	if strings.Contains(strings.Join(buildArgs(agent.SessionOptions{}), " "), "--effort") {
+		t.Error("no effort should leave Claude Code's default")
 	}
 }

@@ -56,10 +56,11 @@ func (p *Provider) Capabilities() agent.Capabilities {
 
 func (p *Provider) Models(context.Context) ([]agent.Model, error) {
 	// Aliases always resolve to the latest model of each family.
+	// Haiku doesn't take an effort level, so it offers none.
 	return []agent.Model{
-		{ID: defaultModel, Name: "Default", Description: "Let Claude Code choose"},
-		{ID: "opus", Name: "Opus", Description: "Most capable, for hard problems"},
-		{ID: "sonnet", Name: "Sonnet", Description: "Fast and capable"},
+		{ID: defaultModel, Name: "Default", Description: "Let Claude Code choose", Efforts: efforts},
+		{ID: "opus", Name: "Opus", Description: "Most capable, for hard problems", Efforts: efforts},
+		{ID: "sonnet", Name: "Sonnet", Description: "Fast and capable", Efforts: efforts},
 		{ID: "haiku", Name: "Haiku", Description: "Fastest, for quick edits"},
 	}, nil
 }
@@ -111,4 +112,14 @@ func (p *Provider) StartSession(_ context.Context, opts agent.SessionOptions, em
 		return nil, err
 	}
 	return startSession(bin, p.ExtraEnv, opts, emit)
+}
+
+// efforts are Claude Code's --effort levels, lowest first. With none set,
+// Claude Code picks its own.
+var efforts = []agent.Effort{
+	{ID: "low", Label: "Low", Description: "Quick answers, fewest tokens"},
+	{ID: "medium", Label: "Medium", Description: "Balanced for everyday work"},
+	{ID: "high", Label: "High", Description: "Thinks harder on difficult tasks"},
+	{ID: "xhigh", Label: "Extra high", Description: "Even deeper thinking"},
+	{ID: "max", Label: "Max", Description: "No limit on thinking"},
 }
