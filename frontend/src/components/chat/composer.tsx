@@ -57,7 +57,7 @@ function ComposerFrame({
         e.preventDefault()
         onSubmit()
       }}
-      className="composer-shell rounded-surface p-1"
+      className="composer-shell rounded-surface p-1 pb-0"
     >
       <div className="composer-card flex flex-col rounded-control">
         <div className="px-3.5 pt-4 pb-5">
@@ -90,7 +90,10 @@ function ComposerFrame({
           {action}
         </div>
       </div>
-      <div className="flex h-[30px] items-center gap-3.5 pr-[9px] pl-[15px] text-xs">{footer}</div>
+      {/* The footer runs to the shell's bottom border (no padding under it),
+          so its text sits in the middle of the gap between the card and the
+          shell's edge: 9px above and 9px below. */}
+      <div className="flex h-[34px] items-center gap-3.5 pr-[9px] pl-[15px] text-xs">{footer}</div>
     </form>
   )
 }
