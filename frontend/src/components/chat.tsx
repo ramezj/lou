@@ -1,9 +1,17 @@
 import { useState } from "react"
+import { BugIcon, FileTextIcon, GitPullRequestIcon } from "lucide-react"
 
 import type { ThreadView } from "@/lib/events"
 import { useLou } from "@/lib/store"
 import { HomeComposer, ThreadComposer } from "./chat/composer"
 import { MessageList } from "./chat/message-list"
+
+/** Starting points on the home screen; each fills the composer. */
+const suggestions = [
+  [BugIcon, "Fix a failing test", "Run the tests, find what's failing, and fix it."],
+  [GitPullRequestIcon, "Review my changes", "Review my uncommitted changes and point out anything risky."],
+  [FileTextIcon, "Explain this codebase", "Give me a tour of this codebase: how it's laid out and how the pieces fit."],
+] as const
 
 /** The main card: the home screen (no thread open) or a thread. */
 export function Chat() {
@@ -15,8 +23,26 @@ export function Chat() {
   if (!thread) {
     return (
       <div className="relative flex flex-1 items-center justify-center px-6">
-        <div className="relative w-full max-w-[720px] animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <HomeComposer text={homeText} onText={setHomeText} />
+        <div className="flex w-full max-w-[720px] animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-2 duration-500">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <h1 className="text-[28px] font-medium tracking-[-0.02em]">What should we build?</h1>
+            <p className="text-sm text-faint">Pick an agent, point it at a folder, and describe the task.</p>
+          </div>
+          <div className="w-full">
+            <HomeComposer text={homeText} onText={setHomeText} />
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {suggestions.map(([Icon, label, prompt]) => (
+              <button
+                key={label}
+                onClick={() => setHomeText(prompt)}
+                className="flex h-[30px] items-center gap-2 rounded-control border border-line bg-white/[0.02] px-3 text-xs text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
+              >
+                <Icon className="size-[13px] text-faint" />
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     )
