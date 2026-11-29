@@ -139,10 +139,32 @@ type ToolCall struct {
 	Command string `json:"command,omitempty"`
 	// Paths lists the files a tool touches, when known.
 	Paths []string `json:"paths,omitempty"`
+	// Changes describes file_change tools that report their edits as
+	// patches (Codex). The UI shows one diff per change.
+	Changes []FileChange `json:"changes,omitempty"`
 	// Output is the tool result (possibly truncated).
 	Output string `json:"output,omitempty"`
 	// ExitCode is set for command tools once they finish.
 	ExitCode *int `json:"exitCode,omitempty"`
+}
+
+// FileChangeKind is what a change does to a file.
+type FileChangeKind string
+
+const (
+	FileAdd    FileChangeKind = "add"
+	FileDelete FileChangeKind = "delete"
+	FileUpdate FileChangeKind = "update"
+)
+
+// FileChange is one file a tool changes.
+type FileChange struct {
+	Path string         `json:"path"`
+	Kind FileChangeKind `json:"kind"`
+	// Diff is a unified diff for updates, or the whole content for adds.
+	Diff string `json:"diff,omitempty"`
+	// MovePath is the new path when an update also renames the file.
+	MovePath string `json:"movePath,omitempty"`
 }
 
 // DeltaField says which part of an item a delta extends.

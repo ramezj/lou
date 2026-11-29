@@ -72,3 +72,24 @@ describe("parseUnified", () => {
     expect(kinds(parseUnified("diff --git a/x b/x\nindex 1..2\n--- a/x\n+++ b/x\n+new\n"))).toBe("add")
   })
 })
+
+describe("canonical file changes", () => {
+  it("shows one diff per change, as Codex sends them", () => {
+    const diffs = fileChangeDiffs({
+      kind: "file_change",
+      changes: [
+        { path: "hello.txt", kind: "update", diff: "@@ -1 +1 @@\n-hi\n\\ No newline at end of file\n+hello there\n" },
+        { path: "notes.md", kind: "add", diff: "a\nb\n" },
+      ],
+    })
+    expect(diffs.map((d) => d.path)).toEqual(["hello.txt", "notes.md"])
+    expect(kinds(diffs[0].lines)).toBe("gap,del,add")
+    expect(diffs[0].created).toBe(false)
+    expect(diffs[1]).toMatchObject({ created: true, added: 2, removed: 0 })
+  })
+
+  it("names a renamed file by both paths", () => {
+    const [d] = fileChangeDiffs({ kind: "file_change", changes: [{ path: "a.ts", kind: "update", movePath: "b.ts", diff: "" }] })
+    expect(d.path).toBe("a.ts → b.ts")
+  })
+})
