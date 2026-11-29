@@ -18,6 +18,8 @@ export namespace agent {
 	    path: string;
 	    kind: string;
 	    diff?: string;
+	    oldText?: string;
+	    newText?: string;
 	    movePath?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -29,6 +31,8 @@ export namespace agent {
 	        this.path = source["path"];
 	        this.kind = source["kind"];
 	        this.diff = source["diff"];
+	        this.oldText = source["oldText"];
+	        this.newText = source["newText"];
 	        this.movePath = source["movePath"];
 	    }
 	}

@@ -163,6 +163,10 @@ type FileChange struct {
 	Kind FileChangeKind `json:"kind"`
 	// Diff is a unified diff for updates, or the whole content for adds.
 	Diff string `json:"diff,omitempty"`
+	// OldText and NewText are the whole file before and after, for agents
+	// that send texts instead of a diff (ACP). The UI diffs them.
+	OldText string `json:"oldText,omitempty"`
+	NewText string `json:"newText,omitempty"`
 	// MovePath is the new path when an update also renames the file.
 	MovePath string `json:"movePath,omitempty"`
 }

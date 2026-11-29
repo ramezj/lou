@@ -88,6 +88,18 @@ describe("canonical file changes", () => {
     expect(diffs[1]).toMatchObject({ created: true, added: 2, removed: 0 })
   })
 
+  it("diffs whole old and new texts, as ACP agents send them", () => {
+    const diffs = fileChangeDiffs({
+      kind: "file_change",
+      changes: [
+        { path: "a.txt", kind: "update", oldText: "one\ntwo\n", newText: "one\n2\n" },
+        { path: "b.txt", kind: "add", newText: "x\n" },
+      ],
+    })
+    expect(kinds(diffs[0].lines)).toBe("ctx,del,add")
+    expect(diffs[1]).toMatchObject({ created: true, added: 1 })
+  })
+
   it("names a renamed file by both paths", () => {
     const [d] = fileChangeDiffs({ kind: "file_change", changes: [{ path: "a.ts", kind: "update", movePath: "b.ts", diff: "" }] })
     expect(d.path).toBe("a.ts → b.ts")

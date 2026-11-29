@@ -120,16 +120,18 @@ export function fileChangeDiffs(tool: Pick<agent.ToolCall, "kind" | "input" | "p
   return []
 }
 
-/** One canonical file change: a unified diff for updates, the whole
- * content for adds, and nothing to show for deletes. */
+/** One canonical file change: a unified diff (or old and new texts) for
+ * updates, the whole content for adds, and nothing to show for deletes. */
 function changeDiff(c: agent.FileChange): FileDiff {
   const created = c.kind === "add"
   const lines: DiffLine[] =
     c.kind === "add"
-      ? splitLines(c.diff ?? "").map((text) => ({ kind: "add", text }))
+      ? splitLines(c.diff || c.newText || "").map((text) => ({ kind: "add", text }))
       : c.kind === "delete"
         ? []
-        : parseUnified(c.diff ?? "")
+        : c.diff
+          ? parseUnified(c.diff)
+          : diffStrings(c.oldText ?? "", c.newText ?? "")
   const path = c.movePath ? `${c.path} → ${c.movePath}` : c.path
   return { path, lines, added: count(lines, "add"), removed: count(lines, "del"), created }
 }
