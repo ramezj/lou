@@ -143,9 +143,19 @@ export function modelIcon(id: string): ReactNode {
 }
 
 export function modeIcon(id: string): ReactNode {
-  if (id === "default") return <ShieldCheckIcon />
-  if (id === "acceptEdits") return <FilePenIcon />
-  if (id === "plan") return <ListChecksIcon />
-  if (id.startsWith("bypass")) return <ShieldOffIcon />
+  switch (id) {
+    case "default": // Claude Code
+    case "untrusted": // Codex
+      return <ShieldCheckIcon />
+    case "acceptEdits":
+    case "auto":
+      return <FilePenIcon />
+    case "plan":
+    case "read-only":
+      return <ListChecksIcon />
+    case "bypassPermissions":
+    case "full-access":
+      return <ShieldOffIcon />
+  }
   return <ShieldIcon />
 }
