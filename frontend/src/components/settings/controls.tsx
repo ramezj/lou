@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils"
 
 /* Settings controls, as designed in lou.pen. Corners follow the nesting
  * rule: a child's radius is its parent's minus the border and padding
- * between their edges (the 3px segmented control holds its segments behind
- * a 1px border and 1px of padding, so they are 3 - 2 = 1px). */
+ * between their edges (the 7px segmented control holds its segments behind
+ * a 1px border and 1px of padding, so they are 7 - 2 = 5px). */
 
 /** A titled group of rows in one bordered card. */
 export function Section({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
@@ -88,7 +88,7 @@ export function Segmented<T extends string | number>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex h-[26px] items-center gap-1.5 rounded-[1px] px-2.5 text-xs transition-colors disabled:opacity-40",
+              "flex h-[26px] items-center gap-1.5 rounded-[5px] px-2.5 text-xs transition-colors disabled:opacity-40",
               on ? "bg-white/8 font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

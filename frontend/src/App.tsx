@@ -57,7 +57,7 @@ export default function App() {
         <div className="flex min-h-0 flex-1">
           {sidebarOpen && <Sidebar />}
           <main
-            className={`relative mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden main-glass rounded-surface ${sidebarOpen ? "" : "ml-2"}`}
+            className={`relative mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden main-glass rounded-window ${sidebarOpen ? "" : "ml-2"}`}
           >
             <Chat />
           </main>
