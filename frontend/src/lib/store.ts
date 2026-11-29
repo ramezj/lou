@@ -15,6 +15,7 @@ import {
 import { agent, main, store, threads } from "../../wailsjs/go/models"
 import { EventsOn } from "../../wailsjs/runtime/runtime"
 import { applyBatch, replay, type ThreadView } from "./events"
+import { useSettings } from "./settings"
 
 const fail = (what: string) => (err: unknown) => {
   toast.error(`${what} failed`, { description: String(err) })
@@ -54,7 +55,7 @@ let unsubscribe: (() => void) | undefined
 export const useLou = create<State>((set, get) => ({
   providers: [],
   threads: [],
-  homeCwd: "",
+  homeCwd: useSettings.getState().defaultCwd,
   views: {},
 
   async init() {

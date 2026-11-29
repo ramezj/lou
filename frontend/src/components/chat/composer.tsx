@@ -6,6 +6,7 @@ import { main, store } from "../../../wailsjs/go/models"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useGitInfo } from "@/lib/git"
 import { baseName } from "@/lib/language"
+import { useSettings, type AgentDefaults } from "@/lib/settings"
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { ModelPicker } from "./model-picker"
@@ -41,6 +42,7 @@ function ComposerFrame({
   action: ReactNode
   footer: ReactNode
 }) {
+  const sendWith = useSettings((s) => s.sendWith)
   return (
     <form
       onSubmit={(e) => {
@@ -59,9 +61,15 @@ function ComposerFrame({
             disabled={disabled}
             onChange={(e) => onText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return
+              // Enter sends, or Ctrl/Cmd+Enter does when set so; the other adds a line.
+              const mod = e.ctrlKey || e.metaKey
+              if (mod === (sendWith === "mod-enter")) {
                 e.preventDefault()
                 onSubmit()
+              } else if (mod) {
+                e.preventDefault()
+                document.execCommand("insertText", false, "\n")
               }
             }}
             placeholder={placeholder}
@@ -159,7 +167,11 @@ const pickModel = (p: main.ProviderView | undefined, id: string) => p?.models.fi
 const keepEffort = (m: { efforts?: { id: string }[] } | undefined, effort: string) =>
   m?.efforts?.some((e) => e.id === effort) ? effort : ""
 
-const sendHint = "Enter to send · Shift+Enter for a new line"
+/** The footer's keyboard hint, following the send-key setting. */
+function useSendHint() {
+  const sendWith = useSettings((s) => s.sendWith)
+  return sendWith === "enter" ? "Enter to send · Shift+Enter for a new line" : "Ctrl+Enter to send · Enter for a new line"
+}
 
 // The home composer remembers the last agent, model, mode and effort.
 const PREFS = "lou.home"
@@ -169,13 +181,26 @@ interface Prefs {
   mode?: string
   effort?: string
 }
+/** The last-used choices, except that a default agent from settings wins
+ * when the home screen opens, with that agent's saved defaults. */
 function loadPrefs(): Prefs {
+  let p: Prefs = {}
   try {
-    return JSON.parse(localStorage.getItem(PREFS) ?? "{}")
+    p = JSON.parse(localStorage.getItem(PREFS) ?? "{}")
   } catch {
-    return {}
+    // Fall through to the defaults.
   }
+  const { defaultAgent, agents } = useSettings.getState()
+  if (defaultAgent && defaultAgent !== p.providerId) p = fromDefaults(defaultAgent, agents[defaultAgent])
+  return p
 }
+
+const fromDefaults = (providerId: string, d?: AgentDefaults): Prefs => ({
+  providerId,
+  model: d?.model ?? "",
+  mode: d?.mode ?? "",
+  effort: d?.effort ?? "",
+})
 function savePrefs(p: Prefs) {
   try {
     localStorage.setItem(PREFS, JSON.stringify(p))
@@ -190,6 +215,8 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
   const { providers, homeCwd, setHomeCwd, start } = useLou()
   const [prefs, setPrefs] = useState(loadPrefs)
   const [sending, setSending] = useState(false)
+  const agentDefaults = useSettings((s) => s.agents)
+  const sendHint = useSendHint()
 
   const usable = providers.filter((p) => p.status.available)
   const provider =
@@ -234,7 +261,7 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
             onChange={(pid, m) =>
               pid === provider?.info.id
                 ? update({ model: m, effort: keepEffort(pickModel(provider, m), effort) })
-                : update({ providerId: pid, model: m, mode: "", effort: "" })
+                : update({ ...fromDefaults(pid, agentDefaults[pid]), model: m })
             }
           />
           <ReasoningMenu side="bottom" model={model} value={effort} onChange={(e) => update({ effort: e })} />
@@ -265,6 +292,7 @@ export function ThreadComposer({ thread, provider, running }: { thread: store.Th
   const [text, setText] = useState(() => drafts.get(thread.id) ?? "")
   const input = useRef<HTMLTextAreaElement>(null)
   const canInterrupt = provider?.capabilities.interrupt ?? false
+  const sendHint = useSendHint()
 
   // Switching threads: load that thread's draft and focus the input.
   useEffect(() => {
