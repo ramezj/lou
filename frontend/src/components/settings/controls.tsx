@@ -11,8 +11,9 @@ import { cn } from "@/lib/utils"
 
 /* Settings controls, as designed in lou.pen. Corners follow the nesting
  * rule: a child's radius is its parent's minus the border and padding
- * between their edges (the 7px segmented control holds its segments behind
- * a 1px border and 1px of padding, so they are 7 - 2 = 5px). */
+ * between their edges, built outward from the 8px controls (the segmented
+ * control holds 8px segments behind 1px of padding and a 1px border, so
+ * it is 8 + 1 + 1 = 10px). */
 
 /** A titled group of rows in one bordered card. */
 export function Section({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
@@ -76,7 +77,7 @@ export function Segmented<T extends string | number>({
   onChange: (v: T) => void
 }) {
   return (
-    <div role="radiogroup" className="flex shrink-0 gap-px rounded-control border border-line bg-white/[0.03] p-px">
+    <div role="radiogroup" className="flex shrink-0 gap-px rounded-[10px] border border-line bg-white/[0.03] p-px">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -88,7 +89,7 @@ export function Segmented<T extends string | number>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex h-[26px] items-center gap-1.5 rounded-[5px] px-2.5 text-xs transition-colors disabled:opacity-40",
+              "flex h-[26px] items-center gap-1.5 rounded-control px-2.5 text-xs transition-colors disabled:opacity-40",
               on ? "bg-white/8 font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

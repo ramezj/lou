@@ -45,16 +45,17 @@
     --color-foreground: var(--foreground);
     --color-background: var(--background);
     /* Three corner radii, nothing else (plus full circles for dots).
-     * Window: the main card, 8px like the Windows 11 window corner it sits
-     * in. Surfaces: the composer, menus, dialogs, popovers, cards, bubbles,
-     * code; 12px. Controls: rows, items, buttons, inputs, chips. A nested
-     * corner is its parent's minus everything between the two outer edges:
-     * surfaces hold their rows behind a 1px border and 4px of padding, so
-     * controls are 12 - (1 + 4) = 7px and the curves run parallel. The size
-     * scale collapses onto these so shadcn components can't drift. */
+     * Controls (rows, items, buttons, inputs, chips) are 8px, like the
+     * Windows 11 window corner, and so is the main card that sits in the
+     * window. A container's corner is built outward from what it holds:
+     * the control's radius plus the padding and border between their edges.
+     * Surfaces (composer, menus, dialogs, popovers, cards, bubbles, code)
+     * hold their rows behind 4px of padding and a 1px border, so they are
+     * 8 + 4 + 1 = 13px and the curves run parallel. The size scale
+     * collapses onto these so shadcn components can't drift. */
     --radius-window: 8px;
-    --radius-surface: 12px;
-    --radius-control: 7px;
+    --radius-control: 8px;
+    --radius-surface: 13px;
     --radius-xs: var(--radius-control);
     --radius-sm: var(--radius-control);
     --radius-md: var(--radius-control);
