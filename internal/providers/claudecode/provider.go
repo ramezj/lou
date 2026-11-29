@@ -49,10 +49,10 @@ func (p *Provider) Capabilities() agent.Capabilities {
 		Interrupt: true,
 		Reasoning: true,
 		PermissionModes: []agent.PermissionMode{
-			{ID: "default", Label: "Ask before edits and commands"},
-			{ID: "acceptEdits", Label: "Auto-accept file edits"},
-			{ID: "plan", Label: "Plan only (no changes)"},
-			{ID: "bypassPermissions", Label: "Never ask (dangerous)"},
+			{ID: "default", Label: "Ask before edits", Description: "Asks before running commands or changing files"},
+			{ID: "acceptEdits", Label: "Accept edits", Description: "Edits files freely, asks before commands"},
+			{ID: "plan", Label: "Plan only", Description: "Read-only. Proposes a plan first"},
+			{ID: "bypassPermissions", Label: "Bypass permissions", Description: "Never asks. Use with care"},
 		},
 	}
 }
@@ -60,10 +60,10 @@ func (p *Provider) Capabilities() agent.Capabilities {
 func (p *Provider) Models(context.Context) ([]agent.Model, error) {
 	// Aliases always resolve to the latest model of each family.
 	return []agent.Model{
-		{ID: defaultModel, Name: "Default", Description: "Whatever your Claude Code settings choose"},
-		{ID: "opus", Name: "Opus"},
-		{ID: "sonnet", Name: "Sonnet"},
-		{ID: "haiku", Name: "Haiku"},
+		{ID: defaultModel, Name: "Default", Description: "Let Claude Code choose"},
+		{ID: "opus", Name: "Opus", Description: "Most capable, for hard problems"},
+		{ID: "sonnet", Name: "Sonnet", Description: "Fast and capable"},
+		{ID: "haiku", Name: "Haiku", Description: "Fastest, for quick edits"},
 	}, nil
 }
 
