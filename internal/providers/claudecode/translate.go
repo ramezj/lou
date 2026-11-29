@@ -251,7 +251,7 @@ func (t *translator) toolResult(o *out, b contentBlock) {
 		it = &agent.Item{ID: b.ToolUseID, Kind: agent.ItemToolCall, Tool: &tc}
 	}
 	delete(t.items, b.ToolUseID)
-	it.Tool.Output = truncate(b.resultText())
+	it.Tool.Output = agent.CapOutput(b.resultText())
 	switch {
 	case t.denied[b.ToolUseID]:
 		it.Status = agent.StatusDeclined

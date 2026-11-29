@@ -6,21 +6,6 @@ import (
 	"github.com/ramezj/lou/internal/agent"
 )
 
-// baseName returns the last element of a path, treating both / and \ as
-// separators. filepath.Base only knows the host OS's separator, but tool
-// inputs can carry Windows paths on any OS (and the reverse).
-func baseName(p string) string {
-	p = strings.TrimRight(p, `/\`)
-	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
-		return p[i+1:]
-	}
-	return p
-}
-
-// maxOutput caps tool output kept in events, so one huge command result
-// can't bloat the database or the UI.
-const maxOutput = 32 * 1024
-
 // toolCall maps a Claude Code tool invocation onto lou's canonical ToolCall.
 func toolCall(name string, input map[string]any) agent.ToolCall {
 	str := func(k string) string {
@@ -33,7 +18,7 @@ func toolCall(name string, input map[string]any) agent.ToolCall {
 	case "Bash", "PowerShell":
 		tc.Kind = agent.ToolCommand
 		tc.Command = str("command")
-		tc.Title = firstLine(tc.Command)
+		tc.Title = agent.FirstLine(tc.Command)
 		if d := str("description"); d != "" && tc.Title == "" {
 			tc.Title = d
 		}
@@ -45,13 +30,13 @@ func toolCall(name string, input map[string]any) agent.ToolCall {
 		}
 		if p != "" {
 			tc.Paths = []string{p}
-			tc.Title = baseName(p)
+			tc.Title = agent.BaseName(p)
 		}
 	case "Read":
 		tc.Kind = agent.ToolRead
 		if p := str("file_path"); p != "" {
 			tc.Paths = []string{p}
-			tc.Title = baseName(p)
+			tc.Title = agent.BaseName(p)
 		}
 	case "Grep", "Glob", "LS":
 		tc.Kind = agent.ToolSearch
@@ -76,19 +61,4 @@ func toolCall(name string, input map[string]any) agent.ToolCall {
 		}
 	}
 	return tc
-}
-
-func firstLine(s string) string {
-	s = strings.TrimSpace(s)
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		return s[:i] + " …"
-	}
-	return s
-}
-
-func truncate(s string) string {
-	if len(s) <= maxOutput {
-		return s
-	}
-	return strings.ToValidUTF8(s[:maxOutput], "") + "\n… (output truncated)"
 }
