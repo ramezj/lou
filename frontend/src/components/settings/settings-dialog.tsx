@@ -1,11 +1,12 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { BotIcon, BrainIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, XIcon } from "lucide-react"
+import { BotIcon, BrainIcon, DatabaseIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { AgentsPage } from "./agents"
 import { AppearancePage } from "./appearance"
+import { DataPage } from "./data"
 import { GeneralPage } from "./general"
 import { KeyboardPage } from "./keyboard"
 import { ModelsPage } from "./models"
@@ -83,6 +84,16 @@ export const pages: Page[] = [
     description: "What agents may do without asking, for new threads.",
     keywords: "approval mode bypass plan ask edits full access sandbox",
     body: PermissionsPage,
+  },
+  {
+    id: "data",
+    group: "Work",
+    label: "Data & storage",
+    icon: DatabaseIcon,
+    title: "Data & storage",
+    description: "Everything stays on this computer. lou never sees your agents' credentials.",
+    keywords: "database delete threads history storage folder",
+    body: DataPage,
   },
 ]
 
