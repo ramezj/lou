@@ -237,7 +237,7 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
     if (!t || !provider || sending) return
     setSending(true)
     const ok = await start(
-      { providerId: provider.info.id, model: model?.id ?? "", permissionMode: mode, effort, cwd: homeCwd, title: "" },
+      { providerId: provider.info.id, model: model?.id ?? "", permissionMode: mode, effort, cwd: homeCwd, title: "", worktree: false, worktreeFrom: "", branchPrefix: "" },
       t,
     )
     setSending(false)

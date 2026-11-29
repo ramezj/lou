@@ -20,6 +20,7 @@ import (
 	"github.com/ramezj/lou/internal/providers/fake"
 	"github.com/ramezj/lou/internal/store"
 	"github.com/ramezj/lou/internal/threads"
+	"github.com/ramezj/lou/internal/worktree"
 )
 
 // ThreadEventName is the Wails event every canonical event is emitted on.
@@ -220,6 +221,19 @@ func (a *App) DeleteAllThreads() error {
 	}
 	return nil
 }
+
+// Worktrees lists the git worktrees of the repository containing dir, main
+// checkout first. A folder outside git has none.
+func (a *App) Worktrees(dir string) []worktree.Worktree {
+	list, err := worktree.List(a.ctx, dir)
+	if err != nil {
+		return []worktree.Worktree{}
+	}
+	return list
+}
+
+// WorktreeRoot is the folder new worktrees are created in.
+func (a *App) WorktreeRoot() string { return worktree.Root() }
 
 // PickDirectory opens a native folder picker. Returns "" if cancelled.
 func (a *App) PickDirectory() (string, error) {

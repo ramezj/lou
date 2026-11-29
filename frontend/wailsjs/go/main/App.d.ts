@@ -5,6 +5,7 @@ import {store} from '../models';
 import {main} from '../models';
 import {gitinfo} from '../models';
 import {agent} from '../models';
+import {worktree} from '../models';
 
 export function CreateThread(arg1:threads.NewThread):Promise<store.Thread>;
 
@@ -35,3 +36,7 @@ export function SendMessage(arg1:string,arg2:string):Promise<void>;
 export function ThreadEvents(arg1:string):Promise<Array<agent.Event>>;
 
 export function UpdateThreadSettings(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+
+export function WorktreeRoot():Promise<string>;
+
+export function Worktrees(arg1:string):Promise<Array<worktree.Worktree>>;

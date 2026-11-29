@@ -19,6 +19,7 @@ import (
 
 	"github.com/ramezj/lou/internal/agent"
 	"github.com/ramezj/lou/internal/store"
+	"github.com/ramezj/lou/internal/worktree"
 )
 
 // Sink receives every event as JSON, ready to forward to the UI.
@@ -33,10 +34,21 @@ type NewThread struct {
 	Effort         string `json:"effort"`
 	Cwd            string `json:"cwd"`
 	Title          string `json:"title"`
+	// Worktree runs the thread in a new git worktree of Cwd's repository,
+	// on a new branch, instead of in Cwd itself.
+	Worktree bool `json:"worktree"`
+	// WorktreeFrom is text to name the worktree's branch after, usually the
+	// first message. BranchPrefix starts the branch name, e.g. "lou/".
+	WorktreeFrom string `json:"worktreeFrom"`
+	BranchPrefix string `json:"branchPrefix"`
 }
 
 // Manager manages threads and their live sessions.
 type Manager struct {
+	// WorktreeRoot is where worktree threads are created; empty means
+	// worktree.Root().
+	WorktreeRoot string
+
 	store     *store.Store
 	providers *agent.Registry
 	sink      Sink
@@ -75,6 +87,19 @@ func (m *Manager) Create(ctx context.Context, nt NewThread) (store.Thread, error
 	t := store.Thread{
 		ID: uuid.NewString(), Title: title, ProviderID: nt.ProviderID, Model: nt.Model,
 		PermissionMode: nt.PermissionMode, Effort: nt.Effort, Cwd: nt.Cwd, CreatedAt: now, UpdatedAt: now,
+	}
+	if nt.Worktree {
+		// A short piece of the id keeps names unique when prompts repeat.
+		name := worktree.Name(nt.WorktreeFrom) + "-" + t.ID[:4]
+		root := m.WorktreeRoot
+		if root == "" {
+			root = worktree.Root()
+		}
+		w, err := worktree.Create(ctx, nt.Cwd, root, nt.BranchPrefix, name)
+		if err != nil {
+			return store.Thread{}, fmt.Errorf("create worktree: %w", err)
+		}
+		t.Cwd = w.Path
 	}
 	return t, m.store.CreateThread(ctx, t)
 }

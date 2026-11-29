@@ -641,6 +641,9 @@ export namespace threads {
 	    effort: string;
 	    cwd: string;
 	    title: string;
+	    worktree: boolean;
+	    worktreeFrom: string;
+	    branchPrefix: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new NewThread(source);
@@ -654,6 +657,30 @@ export namespace threads {
 	        this.effort = source["effort"];
 	        this.cwd = source["cwd"];
 	        this.title = source["title"];
+	        this.worktree = source["worktree"];
+	        this.worktreeFrom = source["worktreeFrom"];
+	        this.branchPrefix = source["branchPrefix"];
+	    }
+	}
+
+}
+
+export namespace worktree {
+	
+	export class Worktree {
+	    path: string;
+	    branch: string;
+	    main: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Worktree(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.branch = source["branch"];
+	        this.main = source["main"];
 	    }
 	}
 

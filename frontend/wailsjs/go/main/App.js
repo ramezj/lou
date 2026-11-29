@@ -61,3 +61,11 @@ export function ThreadEvents(arg1) {
 export function UpdateThreadSettings(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['UpdateThreadSettings'](arg1, arg2, arg3, arg4);
 }
+
+export function WorktreeRoot() {
+  return window['go']['main']['App']['WorktreeRoot']();
+}
+
+export function Worktrees(arg1) {
+  return window['go']['main']['App']['Worktrees'](arg1);
+}
