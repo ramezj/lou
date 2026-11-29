@@ -7,6 +7,7 @@ import {
   Interrupt,
   ListProviders,
   ListThreads,
+  RefreshProviders,
   RespondApproval,
   SendMessage,
   UpdateThreadSettings,
@@ -34,6 +35,8 @@ interface State {
 
   init(): Promise<void>
   refreshThreads(): Promise<void>
+  /** Checks every agent again, e.g. after installing or signing in. */
+  refreshProviders(): Promise<void>
   select(id: string): Promise<void>
   goHome(cwd?: string): void
   setHomeCwd(cwd: string): void
@@ -82,6 +85,14 @@ export const useLou = create<State>((set, get) => ({
     })
     const [providers, list] = await Promise.all([ListProviders(), ListThreads()])
     set({ providers, threads: list })
+  },
+
+  async refreshProviders() {
+    try {
+      set({ providers: await RefreshProviders() })
+    } catch (err) {
+      fail("Checking agents")(err)
+    }
   },
 
   async refreshThreads() {
