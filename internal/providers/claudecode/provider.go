@@ -7,16 +7,13 @@ package claudecode
 
 import (
 	"context"
-	"errors"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/cliproc"
 )
 
 // Provider is the Claude Code provider.
@@ -75,24 +72,7 @@ func (p *Provider) binary() (string, error) {
 	if p.Path != "" {
 		return p.Path, nil
 	}
-	if env := os.Getenv("LOU_CLAUDE_PATH"); env != "" {
-		return env, nil
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		name := "claude"
-		if runtime.GOOS == "windows" {
-			name = "claude.exe"
-		}
-		native := filepath.Join(home, ".local", "bin", name)
-		if fi, err := os.Stat(native); err == nil && !fi.IsDir() {
-			return native, nil
-		}
-	}
-	path, err := exec.LookPath("claude")
-	if err != nil {
-		return "", errors.New("claude is not installed")
-	}
-	return path, nil
+	return cliproc.Find("claude", "LOU_CLAUDE_PATH", cliproc.Home(".local", "bin", "claude"))
 }
 
 // Detect reports whether claude is installed, caching the answer briefly
@@ -115,7 +95,7 @@ func (p *Provider) detect(ctx context.Context) agent.Status {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "--version")
-	configureProc(cmd)
+	cliproc.Configure(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return agent.Status{Message: "claude --version failed: " + err.Error()}
