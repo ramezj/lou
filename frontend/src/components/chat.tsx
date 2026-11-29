@@ -51,7 +51,7 @@ export function Chat() {
 
 function Chip({ children, mono }: { children: React.ReactNode; mono?: boolean }) {
   return (
-    <span className={`flex h-[22px] shrink-0 items-center rounded-md border border-white/8 bg-white/5 px-2 text-[11.5px] text-[#cfc7bf] ${mono ? "font-mono" : ""}`}>
+    <span className={`flex h-[22px] shrink-0 items-center rounded-md border border-white/8 bg-white/5 px-2 text-[11.5px] text-[#cdcdd1] ${mono ? "font-mono" : ""}`}>
       {children}
     </span>
   )

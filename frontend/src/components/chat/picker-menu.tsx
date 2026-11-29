@@ -130,13 +130,13 @@ function PickerItem({ option: o, selected, onSelect }: { option: PickerOption; s
         <span
           className={cn(
             "truncate text-[13px]",
-            o.danger ? "text-[#f2a497]" : selected ? "font-medium text-foreground" : "text-[#d9d0c8]",
+            o.danger ? "text-[#f2a497]" : selected ? "font-medium text-foreground" : "text-[#d6d6da]",
             o.disabled && "text-muted-foreground",
           )}
         >
           {o.label}
         </span>
-        {o.description && <span className="text-[11.5px] leading-snug text-[#968c83]">{o.description}</span>}
+        {o.description && <span className="text-[11.5px] leading-snug text-[#8e8e94]">{o.description}</span>}
       </span>
       {o.meta ?? (selected && <CheckIcon className="size-3.5 shrink-0 text-orange-soft" />)}
     </DropdownMenuItem>

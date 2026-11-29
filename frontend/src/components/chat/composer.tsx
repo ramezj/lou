@@ -59,7 +59,7 @@ function ComposerFrame({
             }
           }}
           placeholder={placeholder}
-          className="field-sizing-content max-h-60 min-h-7 w-full resize-none bg-transparent px-0.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-[#a79f98] disabled:cursor-not-allowed"
+          className="field-sizing-content max-h-60 min-h-7 w-full resize-none bg-transparent px-0.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-[#a1a1a7] disabled:cursor-not-allowed"
         />
         <div className="-ml-1.5 flex min-w-0 items-center gap-0.5">
           {left}
@@ -97,11 +97,11 @@ function SendButton({ stop, disabled }: { stop: boolean; disabled: boolean }) {
 function FolderChip({ cwd, onPick }: { cwd: string; onPick?: () => void }) {
   const content = (
     <>
-      <FolderIcon className="size-3! text-[#bfb4aa]" />
+      <FolderIcon className="size-3! text-[#bdbdc2]" />
       <span className="max-w-64 truncate">{cwd ? baseName(cwd) : onPick ? "Choose a folder" : "Home folder"}</span>
     </>
   )
-  const cls = cn(toolbarItem, "h-6 gap-1.5 px-2 text-xs text-[#cfc5bc]")
+  const cls = cn(toolbarItem, "h-6 gap-1.5 px-2 text-xs text-[#cdcdd1]")
   if (!onPick) {
     return (
       <span className={cls} title={cwd || "Your home folder"}>
