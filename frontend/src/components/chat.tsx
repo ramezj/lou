@@ -1,4 +1,3 @@
-import { Backdrop } from "@/components/shell/backdrop"
 import type { ThreadView } from "@/lib/events"
 import { useLou } from "@/lib/store"
 import { HomeComposer, ThreadComposer } from "./chat/composer"
@@ -13,7 +12,6 @@ export function Chat() {
   if (!thread) {
     return (
       <div className="relative flex flex-1 items-center justify-center px-6">
-        <Backdrop variant="home" />
         <div className="relative w-full max-w-[720px] animate-in fade-in slide-in-from-bottom-2 duration-500">
           <HomeComposer />
         </div>
@@ -24,9 +22,8 @@ export function Chat() {
   const provider = providers.find((p) => p.info.id === thread.providerId)
   const model = view?.session?.model || (thread.model !== "default" ? thread.model : "")
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col bg-background">
-      <Backdrop variant="thread" />
-      <header className="relative flex h-[52px] shrink-0 items-center gap-2 border-b border-white/8 bg-background/70 px-6 backdrop-blur-xl">
+    <div className="relative flex min-w-0 flex-1 flex-col">
+      <header className="relative flex h-[52px] shrink-0 items-center gap-2 border-b border-white/7 bg-white/2 px-6 backdrop-blur-xl">
         <h2 key={thread.title} className="animate-in truncate text-sm font-medium fade-in duration-300">
           {thread.title}
         </h2>

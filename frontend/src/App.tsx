@@ -37,12 +37,12 @@ export default function App() {
   // the window background and the main area is a rounded card beside it.
   return (
     <TooltipProvider>
-      <div className="flex h-screen flex-col bg-sidebar text-foreground">
+      <div className="app-shell flex h-screen flex-col text-foreground">
         <TitleBar sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
         <div className="flex min-h-0 flex-1">
           {sidebarOpen && <Sidebar />}
           <main
-            className={`relative mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden rounded-[14px] border border-white/7 bg-[#120c09] shadow-[0_8px_30px_rgb(0_0_0/50%)] ${sidebarOpen ? "" : "ml-2"}`}
+            className={`relative mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden main-glass rounded-[14px] ${sidebarOpen ? "" : "ml-2"}`}
           >
             <Chat />
           </main>
