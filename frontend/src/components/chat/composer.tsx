@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowUpIcon, FolderGit2Icon, FolderIcon, GitBranchIcon, MonitorIcon } from "lucide-react"
+import { ArrowUpIcon, CheckIcon, ChevronDownIcon, FolderGit2Icon, FolderIcon, GitBranchIcon, MonitorIcon } from "lucide-react"
 
-import { PickDirectory } from "../../../wailsjs/go/main/App"
-import { main, store } from "../../../wailsjs/go/models"
+import { PickDirectory, Worktrees } from "../../../wailsjs/go/main/App"
+import { main, store, worktree } from "../../../wailsjs/go/models"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useGitInfo } from "@/lib/git"
 import { baseName } from "@/lib/language"
@@ -112,23 +120,52 @@ function SendButton({ stop, disabled }: { stop: boolean; disabled: boolean }) {
 }
 
 /** Where the agent works: local checkout or worktree, then folder and
- * branch. The folder can be changed on the home screen. */
-function WorkspaceBar({ cwd, onPick, hint }: { cwd: string; onPick?: () => void; hint: ReactNode }) {
+ * branch. On the home screen the folder can be changed, and "Local" opens a
+ * menu to start in a new worktree or an existing one. */
+function WorkspaceBar({
+  cwd,
+  onPick,
+  hint,
+  newWorktree,
+  onRunIn,
+}: {
+  cwd: string
+  onPick?: () => void
+  hint: ReactNode
+  /** The thread will start in a new worktree of cwd. */
+  newWorktree?: boolean
+  /** Choose local (optionally switching to an existing worktree's folder)
+   * or a new worktree. */
+  onRunIn?: (worktree: boolean, path?: string) => void
+}) {
   const git = useGitInfo(cwd)
+  const prefix = useSettings((s) => s.branchPrefix)
   const folder = (
     <>
       <FolderIcon className="size-[13px] shrink-0 text-faint" />
       <span className="max-w-56 truncate">{cwd ? baseName(cwd) : onPick ? "Choose a folder" : "Home folder"}</span>
     </>
   )
+  const inWorktree = newWorktree || git.worktree
+  const env = (
+    <>
+      {inWorktree ? <FolderGit2Icon className="size-[13px] text-reason" /> : <MonitorIcon className="size-[13px] text-muted-foreground" />}
+      {newWorktree ? "New worktree" : git.worktree ? "Worktree" : "Local"}
+    </>
+  )
   return (
     <>
       {git.repo && (
         <>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium text-foreground" title={git.worktree ? "A git worktree: its own branch and folder" : "Your checkout"}>
-            {git.worktree ? <FolderGit2Icon className="size-[13px] text-reason" /> : <MonitorIcon className="size-[13px] text-muted-foreground" />}
-            {git.worktree ? "Worktree" : "Local"}
-          </span>
+          {onRunIn ? (
+            <RunInMenu cwd={cwd} newWorktree={!!newWorktree} onRunIn={onRunIn}>
+              {env}
+            </RunInMenu>
+          ) : (
+            <span className="flex shrink-0 items-center gap-1.5 font-medium text-foreground" title={git.worktree ? "A git worktree: its own branch and folder" : "Your checkout"}>
+              {env}
+            </span>
+          )}
           <span className="h-3 w-px shrink-0 bg-line-strong" />
         </>
       )}
@@ -144,11 +181,71 @@ function WorkspaceBar({ cwd, onPick, hint }: { cwd: string; onPick?: () => void;
       {git.branch && (
         <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <GitBranchIcon className="size-[13px] shrink-0 text-faint" />
-          <span className="max-w-48 truncate">{git.branch}</span>
+          <span className="max-w-48 truncate">{newWorktree ? `${prefix}…` : git.branch}</span>
         </span>
       )}
       <span className="ml-auto shrink-0 truncate text-faint">{hint}</span>
     </>
+  )
+}
+
+/** Local, a new worktree, or one of the repository's existing worktrees. */
+function RunInMenu({ cwd, newWorktree, onRunIn, children }: { cwd: string; newWorktree: boolean; onRunIn: (worktree: boolean, path?: string) => void; children: ReactNode }) {
+  const [trees, setTrees] = useState<worktree.Worktree[]>([])
+  const norm = (p: string) => p.toLowerCase().replace(/[\\/]+$/, "")
+  const here = (p: string) => norm(p) === norm(cwd)
+  const main = trees.find((t) => t.main)
+  const others = trees.filter((t) => !t.main)
+  return (
+    <DropdownMenu modal={false} onOpenChange={(o) => o && void Worktrees(cwd).then(setTrees)}>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="-mx-1.5 flex h-6 shrink-0 items-center gap-1.5 rounded-control px-1.5 font-medium text-foreground transition-colors hover:bg-white/6 data-[state=open]:bg-white/8">
+          {children}
+          <ChevronDownIcon className="size-3 text-faint" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="start" sideOffset={8} className="flex w-[320px] flex-col gap-0.5 rounded-surface p-1">
+        <DropdownMenuLabel>Run in</DropdownMenuLabel>
+        <RunInItem
+          icon={<MonitorIcon />}
+          label="Local"
+          description={main ? `Edit ${main.path} directly` : "Edit this folder directly"}
+          meta={main?.branch}
+          selected={!newWorktree && (!main || here(main.path))}
+          onSelect={() => onRunIn(false, main?.path)}
+        />
+        <RunInItem
+          icon={<FolderGit2Icon className="text-reason" />}
+          label="New worktree"
+          description="Own branch and folder, merge back when done"
+          selected={newWorktree}
+          onSelect={() => onRunIn(true)}
+        />
+        {others.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Existing worktrees</DropdownMenuLabel>
+            {others.map((t) => (
+              <RunInItem key={t.path} icon={<GitBranchIcon />} label={t.branch || baseName(t.path)} selected={!newWorktree && here(t.path)} onSelect={() => onRunIn(false, t.path)} />
+            ))}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function RunInItem({ icon, label, description, meta, selected, onSelect }: { icon: ReactNode; label: string; description?: string; meta?: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <DropdownMenuItem onSelect={onSelect} className={cn("items-start gap-2.5 px-2 py-1.5", selected && "glass-chip")}>
+      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn("truncate", selected && "font-medium")}>{label}</span>
+        {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
+      </span>
+      {meta && <span className="mt-0.5 shrink-0 font-mono text-[11px] text-faint">{meta}</span>}
+      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center">{selected && <CheckIcon className="size-4" />}</span>
+    </DropdownMenuItem>
   )
 }
 
@@ -216,6 +313,10 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
   const [prefs, setPrefs] = useState(loadPrefs)
   const [sending, setSending] = useState(false)
   const agentDefaults = useSettings((s) => s.agents)
+  const runIn = useSettings((s) => s.runIn)
+  const branchPrefix = useSettings((s) => s.branchPrefix)
+  const [newWorktree, setNewWorktree] = useState(runIn === "worktree")
+  const git = useGitInfo(homeCwd)
   const sendHint = useSendHint()
 
   const usable = providers.filter((p) => p.status.available)
@@ -237,7 +338,7 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
     if (!t || !provider || sending) return
     setSending(true)
     const ok = await start(
-      { providerId: provider.info.id, model: model?.id ?? "", permissionMode: mode, effort, cwd: homeCwd, title: "", worktree: false, worktreeFrom: "", branchPrefix: "" },
+      { providerId: provider.info.id, model: model?.id ?? "", permissionMode: mode, effort, cwd: homeCwd, title: "", worktree: newWorktree && git.repo, worktreeFrom: t, branchPrefix },
       t,
     )
     setSending(false)
@@ -273,6 +374,11 @@ export function HomeComposer({ text, onText }: { text: string; onText: (t: strin
         <WorkspaceBar
           cwd={homeCwd}
           hint={sendHint}
+          newWorktree={newWorktree && git.repo}
+          onRunIn={(wt, path) => {
+            setNewWorktree(wt)
+            if (path) setHomeCwd(path)
+          }}
           onPick={async () => {
             const dir = await PickDirectory()
             if (dir) setHomeCwd(dir)
