@@ -1,9 +1,10 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { SearchIcon, Settings2Icon, XIcon } from "lucide-react"
+import { PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { AppearancePage } from "./appearance"
 import { GeneralPage } from "./general"
 
 export interface Page {
@@ -28,6 +29,16 @@ export const pages: Page[] = [
     description: "How lou starts and sends.",
     keywords: "send enter default agent folder",
     body: GeneralPage,
+  },
+  {
+    id: "appearance",
+    group: "App",
+    label: "Appearance",
+    icon: PaletteIcon,
+    title: "Appearance",
+    description: "Make lou look the way you like.",
+    keywords: "accent colour color translucent acrylic size zoom text",
+    body: AppearancePage,
   },
 ]
 

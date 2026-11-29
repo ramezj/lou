@@ -6,12 +6,14 @@ import { TitleBar } from "@/components/shell/title-bar"
 import { Sidebar } from "@/components/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { useApplyAppearance } from "@/lib/appearance"
 import { useLou } from "@/lib/store"
 
 const SIDEBAR = "lou.sidebar"
 
 export default function App() {
   const init = useLou((s) => s.init)
+  useApplyAppearance()
   useEffect(() => {
     void init()
   }, [init])
