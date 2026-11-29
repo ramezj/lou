@@ -43,6 +43,19 @@ type Model struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
+	// Efforts are the reasoning levels the model accepts, lowest first.
+	// Empty means the model doesn't reason, or lou can't control it.
+	Efforts []Effort `json:"efforts,omitempty"`
+	// DefaultEffort is the Efforts entry the agent uses when none is set.
+	DefaultEffort string `json:"defaultEffort,omitempty"`
+}
+
+// Effort is one reasoning level, e.g. "low" or "high". Each agent names
+// its own levels, so the UI shows whatever the model offers.
+type Effort struct {
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
 }
 
 // PermissionMode is a provider-specific approval policy, e.g. "plan" or
@@ -72,6 +85,8 @@ type SessionOptions struct {
 	Model string
 	// PermissionMode is one of the provider's PermissionModes, or empty.
 	PermissionMode string
+	// Effort is one of the model's Efforts, or empty for the agent's default.
+	Effort string
 	// ResumeID is a ProviderSessionID from an earlier session, or empty.
 	ResumeID string
 }
