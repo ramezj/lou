@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { Chat } from "@/components/chat"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
 import { TitleBar } from "@/components/shell/title-bar"
 import { Sidebar } from "@/components/sidebar"
 import { Toaster } from "@/components/ui/sonner"
@@ -48,6 +49,7 @@ export default function App() {
           </main>
         </div>
       </div>
+      <SettingsDialog />
       <Toaster position="bottom-right" />
     </TooltipProvider>
   )
