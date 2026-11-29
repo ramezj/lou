@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/cliproc"
 )
 
 // session is one long-lived `claude -p` process. Claude Code accepts many
@@ -23,7 +24,7 @@ import (
 type session struct {
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
-	stderr *tailBuffer
+	stderr *cliproc.Tail
 	emit   agent.Emit
 
 	wmu sync.Mutex // serializes writes to stdin
@@ -62,6 +63,9 @@ func buildArgs(opts agent.SessionOptions) []string {
 	if opts.PermissionMode != "" {
 		args = append(args, "--permission-mode", opts.PermissionMode)
 	}
+	if opts.Effort != "" {
+		args = append(args, "--effort", opts.Effort)
+	}
 	if opts.ResumeID != "" {
 		args = append(args, "--resume", opts.ResumeID)
 	}
@@ -88,7 +92,7 @@ func startSession(bin string, extraEnv []string, opts agent.SessionOptions, emit
 		cmd.Dir, _ = os.UserHomeDir()
 	}
 	cmd.Env = childEnv(extraEnv)
-	configureProc(cmd)
+	cliproc.Configure(cmd)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -98,7 +102,7 @@ func startSession(bin string, extraEnv []string, opts agent.SessionOptions, emit
 	if err != nil {
 		return nil, err
 	}
-	s := &session{cmd: cmd, stdin: stdin, stderr: newTailBuffer(8 * 1024), emit: emit, tr: newTranslator(), done: make(chan struct{})}
+	s := &session{cmd: cmd, stdin: stdin, stderr: cliproc.NewTail(8 * 1024), emit: emit, tr: newTranslator(), done: make(chan struct{})}
 	cmd.Stderr = s.stderr
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start claude: %w", err)
@@ -233,32 +237,7 @@ func (s *session) Close() error {
 		return nil
 	case <-time.After(3 * time.Second):
 	}
-	err := killTree(s.cmd)
+	err := cliproc.KillTree(s.cmd)
 	<-s.done
 	return err
-}
-
-// tailBuffer keeps the last n bytes written to it (for stderr).
-type tailBuffer struct {
-	mu  sync.Mutex
-	n   int
-	buf []byte
-}
-
-func newTailBuffer(n int) *tailBuffer { return &tailBuffer{n: n} }
-
-func (b *tailBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.buf = append(b.buf, p...)
-	if len(b.buf) > b.n {
-		b.buf = b.buf[len(b.buf)-b.n:]
-	}
-	return len(p), nil
-}
-
-func (b *tailBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return string(b.buf)
 }

@@ -6,8 +6,20 @@ export function CreateThread(arg1) {
   return window['go']['main']['App']['CreateThread'](arg1);
 }
 
+export function DataInfo() {
+  return window['go']['main']['App']['DataInfo']();
+}
+
+export function DeleteAllThreads() {
+  return window['go']['main']['App']['DeleteAllThreads']();
+}
+
 export function DeleteThread(arg1) {
   return window['go']['main']['App']['DeleteThread'](arg1);
+}
+
+export function GitInfo(arg1) {
+  return window['go']['main']['App']['GitInfo'](arg1);
 }
 
 export function Interrupt(arg1) {
@@ -22,8 +34,16 @@ export function ListThreads() {
   return window['go']['main']['App']['ListThreads']();
 }
 
+export function OpenDataFolder() {
+  return window['go']['main']['App']['OpenDataFolder']();
+}
+
 export function PickDirectory() {
   return window['go']['main']['App']['PickDirectory']();
+}
+
+export function RefreshProviders() {
+  return window['go']['main']['App']['RefreshProviders']();
 }
 
 export function RespondApproval(arg1, arg2, arg3) {
@@ -38,6 +58,14 @@ export function ThreadEvents(arg1) {
   return window['go']['main']['App']['ThreadEvents'](arg1);
 }
 
-export function UpdateThreadSettings(arg1, arg2, arg3) {
-  return window['go']['main']['App']['UpdateThreadSettings'](arg1, arg2, arg3);
+export function UpdateThreadSettings(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['UpdateThreadSettings'](arg1, arg2, arg3, arg4);
+}
+
+export function WorktreeRoot() {
+  return window['go']['main']['App']['WorktreeRoot']();
+}
+
+export function Worktrees(arg1) {
+  return window['go']['main']['App']['Worktrees'](arg1);
 }

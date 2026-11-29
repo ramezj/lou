@@ -1,6 +1,6 @@
 //go:build windows
 
-package claudecode
+package cliproc
 
 import (
 	"os/exec"
@@ -12,18 +12,18 @@ import (
 // since lou is a GUI app.
 const createNoWindow = 0x08000000
 
-func configureProc(cmd *exec.Cmd) {
+func Configure(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 }
 
-// killTree kills the process and everything it started (claude spawns
-// shells, MCP servers, ...). taskkill /T walks the tree for us.
-func killTree(cmd *exec.Cmd) error {
+// KillTree kills the process and everything it started (agent CLIs
+// spawn shells, MCP servers, ...). taskkill /T walks the tree for us.
+func KillTree(cmd *exec.Cmd) error {
 	if cmd.Process == nil {
 		return nil
 	}
 	k := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(cmd.Process.Pid))
-	configureProc(k)
+	Configure(k)
 	if err := k.Run(); err != nil {
 		return cmd.Process.Kill()
 	}

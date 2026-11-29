@@ -132,7 +132,7 @@ export function StatusDot({ ok }: { ok: boolean }) {
 }
 
 export const toolbarItem =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 text-[12.5px] text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
+  "flex h-9 shrink-0 items-center gap-2 rounded-control px-2.5 text-sm text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0"
 
 export function modelIcon(id: string): ReactNode {
   if (/opus/i.test(id)) return <SparklesIcon />
@@ -143,11 +143,22 @@ export function modelIcon(id: string): ReactNode {
 }
 
 export function modeIcon(id: string): ReactNode {
-  if (id === "default") return <ShieldCheckIcon />
-  if (id === "acceptEdits") return <FilePenIcon />
-  if (id === "plan") return <ListChecksIcon />
-  if (id.startsWith("bypass")) return <ShieldOffIcon />
+  switch (id) {
+    case "default": // Claude Code
+    case "untrusted": // Codex
+      return <ShieldCheckIcon />
+    case "acceptEdits":
+    case "auto":
+    case "autoEdit": // Gemini
+    case "auto_edit":
+      return <FilePenIcon />
+    case "plan":
+    case "read-only":
+      return <ListChecksIcon />
+    case "bypassPermissions":
+    case "full-access":
+    case "yolo": // Gemini
+      return <ShieldOffIcon />
+  }
   return <ShieldIcon />
 }
-
-export const isDangerMode = (id: string) => id.startsWith("bypass")

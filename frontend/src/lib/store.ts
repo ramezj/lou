@@ -7,6 +7,7 @@ import {
   Interrupt,
   ListProviders,
   ListThreads,
+  RefreshProviders,
   RespondApproval,
   SendMessage,
   UpdateThreadSettings,
@@ -15,6 +16,7 @@ import {
 import { agent, main, store, threads } from "../../wailsjs/go/models"
 import { EventsOn } from "../../wailsjs/runtime/runtime"
 import { applyBatch, replay, type ThreadView } from "./events"
+import { useSettings } from "./settings"
 
 const fail = (what: string) => (err: unknown) => {
   toast.error(`${what} failed`, { description: String(err) })
@@ -28,9 +30,13 @@ interface State {
   /** The folder the home composer will start a thread in. */
   homeCwd: string
   views: Record<string, ThreadView>
+  /** The open settings page; undefined when settings are closed. */
+  settingsPage?: string
 
   init(): Promise<void>
   refreshThreads(): Promise<void>
+  /** Checks every agent again, e.g. after installing or signing in. */
+  refreshProviders(): Promise<void>
   select(id: string): Promise<void>
   goHome(cwd?: string): void
   setHomeCwd(cwd: string): void
@@ -39,8 +45,12 @@ interface State {
   remove(id: string): Promise<void>
   send(text: string): Promise<void>
   interrupt(): Promise<void>
-  updateSettings(model: string, permissionMode: string): Promise<void>
+  /** Changes the open thread's model, permission mode or reasoning effort;
+   * fields left out keep their current value. */
+  updateSettings(next: { model?: string; permissionMode?: string; effort?: string }): Promise<void>
   respond(approvalId: string, decision: string, message?: string): Promise<void>
+  openSettings(page?: string): void
+  closeSettings(): void
 }
 
 let unsubscribe: (() => void) | undefined
@@ -48,7 +58,7 @@ let unsubscribe: (() => void) | undefined
 export const useLou = create<State>((set, get) => ({
   providers: [],
   threads: [],
-  homeCwd: "",
+  homeCwd: useSettings.getState().defaultCwd,
   views: {},
 
   async init() {
@@ -75,6 +85,14 @@ export const useLou = create<State>((set, get) => ({
     })
     const [providers, list] = await Promise.all([ListProviders(), ListThreads()])
     set({ providers, threads: list })
+  },
+
+  async refreshProviders() {
+    try {
+      set({ providers: await RefreshProviders() })
+    } catch (err) {
+      fail("Checking agents")(err)
+    }
   },
 
   async refreshThreads() {
@@ -142,11 +160,11 @@ export const useLou = create<State>((set, get) => ({
     if (id) await Interrupt(id).catch(fail("Stopping"))
   },
 
-  async updateSettings(model, permissionMode) {
-    const id = get().selectedId
-    if (!id) return
+  async updateSettings(next) {
+    const t = get().threads.find((t) => t.id === get().selectedId)
+    if (!t) return
     try {
-      await UpdateThreadSettings(id, model, permissionMode)
+      await UpdateThreadSettings(t.id, next.model ?? t.model, next.permissionMode ?? t.permissionMode, next.effort ?? t.effort)
       await get().refreshThreads()
     } catch (err) {
       fail("Changing settings")(err)
@@ -157,5 +175,13 @@ export const useLou = create<State>((set, get) => ({
     const id = get().selectedId
     if (!id) return
     await RespondApproval(id, approvalId, agent.Decision.createFrom({ kind: decision, message })).catch(fail("Answering"))
+  },
+
+  openSettings(page = "general") {
+    set({ settingsPage: page })
+  },
+
+  closeSettings() {
+    set({ settingsPage: undefined })
   },
 }))

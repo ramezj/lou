@@ -64,6 +64,7 @@ export function parseUnified(patch: string): DiffLine[] {
   const out: DiffLine[] = []
   for (const line of splitLines(patch)) {
     if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("diff ") || line.startsWith("index ")) continue
+    if (line.startsWith("\\")) continue // "\ No newline at end of file"
     if (line.startsWith("@@")) out.push({ kind: "gap", text: line })
     else if (line.startsWith("+")) out.push({ kind: "add", text: line.slice(1) })
     else if (line.startsWith("-")) out.push({ kind: "del", text: line.slice(1) })
@@ -75,9 +76,12 @@ export function parseUnified(patch: string): DiffLine[] {
 const str = (v: unknown) => (typeof v === "string" ? v : undefined)
 
 /** Diffs for a file-change tool call, or [] if its input isn't understood.
- * Knows Claude Code's Edit, MultiEdit and Write inputs, and unified patches. */
-export function fileChangeDiffs(tool: Pick<agent.ToolCall, "kind" | "input" | "paths">): FileDiff[] {
+ * Uses the canonical changes list when a provider sends one (Codex), and
+ * otherwise knows Claude Code's Edit, MultiEdit and Write inputs, and
+ * unified patches. */
+export function fileChangeDiffs(tool: Pick<agent.ToolCall, "kind" | "input" | "paths" | "changes">): FileDiff[] {
   if (tool.kind !== "file_change") return []
+  if (tool.changes?.length) return tool.changes.map(changeDiff)
   const input = (tool.input ?? {}) as Record<string, unknown>
   const path = str(input.file_path) ?? str(input.path) ?? tool.paths?.[0] ?? "file"
 
@@ -114,4 +118,20 @@ export function fileChangeDiffs(tool: Pick<agent.ToolCall, "kind" | "input" | "p
   if (patch !== undefined) return [make(parseUnified(patch))]
 
   return []
+}
+
+/** One canonical file change: a unified diff (or old and new texts) for
+ * updates, the whole content for adds, and nothing to show for deletes. */
+function changeDiff(c: agent.FileChange): FileDiff {
+  const created = c.kind === "add"
+  const lines: DiffLine[] =
+    c.kind === "add"
+      ? splitLines(c.diff || c.newText || "").map((text) => ({ kind: "add", text }))
+      : c.kind === "delete"
+        ? []
+        : c.diff
+          ? parseUnified(c.diff)
+          : diffStrings(c.oldText ?? "", c.newText ?? "")
+  const path = c.movePath ? `${c.path} → ${c.movePath}` : c.path
+  return { path, lines, added: count(lines, "add"), removed: count(lines, "del"), created }
 }

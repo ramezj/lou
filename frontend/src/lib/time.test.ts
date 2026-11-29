@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { timeAgo } from "./time"
+import { dayGroup, timeAgo } from "./time"
 
 describe("timeAgo", () => {
   const now = new Date("2026-11-29T12:00:00Z")
@@ -22,5 +22,19 @@ describe("timeAgo", () => {
   it("treats future times as now and bad input as empty", () => {
     expect(timeAgo(new Date(now.getTime() + hour), now)).toBe("now")
     expect(timeAgo("not a date", now)).toBe("")
+  })
+})
+
+describe("dayGroup", () => {
+  const now = new Date(2026, 10, 29, 9, 0)
+  it("groups by local calendar day", () => {
+    expect(dayGroup(new Date(2026, 10, 29, 0, 5), now)).toBe("Today")
+    expect(dayGroup(new Date(2026, 10, 28, 23, 59), now)).toBe("Yesterday")
+    expect(dayGroup(new Date(2026, 10, 24), now)).toBe("Previous 7 days")
+    expect(dayGroup(new Date(2026, 10, 22), now)).toBe("Older")
+  })
+  it("treats future and invalid times sensibly", () => {
+    expect(dayGroup(new Date(2026, 10, 30), now)).toBe("Today")
+    expect(dayGroup("nope", now)).toBe("Older")
   })
 })

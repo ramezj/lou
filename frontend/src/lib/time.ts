@@ -13,3 +13,16 @@ export function timeAgo(when: string | number | Date, now: Date = new Date()): s
   if (d < 365) return `${Math.floor(d / 7)}w`
   return `${Math.floor(d / 365)}y`
 }
+
+/** The sidebar's heading for a thread last active at `when`: Today,
+ * Yesterday, Previous 7 days, or Older. Days are local calendar days. */
+export function dayGroup(when: string | number | Date, now: Date = new Date()): string {
+  const t = new Date(when)
+  if (Number.isNaN(t.getTime())) return "Older"
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((day(now) - day(t)) / 86_400_000)
+  if (days <= 0) return "Today"
+  if (days === 1) return "Yesterday"
+  if (days < 7) return "Previous 7 days"
+  return "Older"
+}

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver, no cgo
@@ -21,6 +22,7 @@ type Thread struct {
 	ProviderID        string    `json:"providerId"`
 	Model             string    `json:"model"`
 	PermissionMode    string    `json:"permissionMode"`
+	Effort            string    `json:"effort"`
 	Cwd               string    `json:"cwd"`
 	ProviderSessionID string    `json:"providerSessionId"`
 	CreatedAt         time.Time `json:"createdAt"`
@@ -45,6 +47,7 @@ CREATE TABLE IF NOT EXISTS threads (
 	provider_id         TEXT NOT NULL,
 	model               TEXT NOT NULL DEFAULT '',
 	permission_mode     TEXT NOT NULL DEFAULT '',
+	effort              TEXT NOT NULL DEFAULT '',
 	cwd                 TEXT NOT NULL DEFAULT '',
 	provider_session_id TEXT NOT NULL DEFAULT '',
 	created_at          INTEGER NOT NULL,
@@ -76,6 +79,14 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
+	// Columns added after the first release. SQLite has no ADD COLUMN IF
+	// NOT EXISTS, so a "duplicate column" error means it's already there.
+	for _, col := range []string{`effort TEXT NOT NULL DEFAULT ''`} {
+		if _, err := db.Exec(`ALTER TABLE threads ADD COLUMN ` + col); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			db.Close()
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+	}
 	return &Store{db: db}, nil
 }
 
@@ -85,19 +96,19 @@ func (s *Store) Close() error { return s.db.Close() }
 // CreateThread inserts a thread.
 func (s *Store) CreateThread(ctx context.Context, t Thread) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO threads
-		(id, title, provider_id, model, permission_mode, cwd, provider_session_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		t.ID, t.Title, t.ProviderID, t.Model, t.PermissionMode, t.Cwd, t.ProviderSessionID,
+		(id, title, provider_id, model, permission_mode, effort, cwd, provider_session_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.ID, t.Title, t.ProviderID, t.Model, t.PermissionMode, t.Effort, t.Cwd, t.ProviderSessionID,
 		t.CreatedAt.UnixMilli(), t.UpdatedAt.UnixMilli())
 	return err
 }
 
-const threadCols = `id, title, provider_id, model, permission_mode, cwd, provider_session_id, created_at, updated_at`
+const threadCols = `id, title, provider_id, model, permission_mode, effort, cwd, provider_session_id, created_at, updated_at`
 
 func scanThread(row interface{ Scan(...any) error }) (Thread, error) {
 	var t Thread
 	var created, updated int64
-	err := row.Scan(&t.ID, &t.Title, &t.ProviderID, &t.Model, &t.PermissionMode, &t.Cwd,
+	err := row.Scan(&t.ID, &t.Title, &t.ProviderID, &t.Model, &t.PermissionMode, &t.Effort, &t.Cwd,
 		&t.ProviderSessionID, &created, &updated)
 	t.CreatedAt, t.UpdatedAt = time.UnixMilli(created), time.UnixMilli(updated)
 	return t, err
@@ -138,10 +149,11 @@ func (s *Store) SetProviderSession(ctx context.Context, threadID, sessionID, mod
 	return err
 }
 
-// UpdateThreadSettings changes a thread's model and permission mode.
-func (s *Store) UpdateThreadSettings(ctx context.Context, threadID, model, permissionMode string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE threads SET model = ?, permission_mode = ?, updated_at = ? WHERE id = ?`,
-		model, permissionMode, time.Now().UnixMilli(), threadID)
+// UpdateThreadSettings changes a thread's model, permission mode and
+// reasoning effort.
+func (s *Store) UpdateThreadSettings(ctx context.Context, threadID, model, permissionMode, effort string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE threads SET model = ?, permission_mode = ?, effort = ?, updated_at = ? WHERE id = ?`,
+		model, permissionMode, effort, time.Now().UnixMilli(), threadID)
 	if err != nil {
 		return err
 	}

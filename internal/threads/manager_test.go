@@ -3,6 +3,9 @@ package threads
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -284,14 +287,14 @@ func TestUpdateSettingsRestartsWithResume(t *testing.T) {
 
 	// Changing settings mid-turn is refused.
 	rec.waitFor(t, kind(agent.EventTurnStarted))
-	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != ErrTurnRunning {
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass", ""); err != ErrTurnRunning {
 		t.Fatalf("mid-turn update: %v, want ErrTurnRunning", err)
 	}
 	rec.waitFor(t, kind(agent.EventTurnCompleted))
 	before, _ := st.GetThread(ctx, th.ID)
 
 	// After the turn it's saved, and the next message resumes with them.
-	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != nil {
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass", ""); err != nil {
 		t.Fatal(err)
 	}
 	if m.get(th.ID) != nil {
@@ -313,5 +316,39 @@ func TestUnknownProvider(t *testing.T) {
 	m, _, _ := setup(t, 0)
 	if _, err := m.Create(context.Background(), NewThread{ProviderID: "nope"}); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestCreateInWorktree(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	m, _, _ := setup(t, 0)
+	tmp := t.TempDir()
+	m.WorktreeRoot = filepath.Join(tmp, "wt")
+	repo := filepath.Join(tmp, "proj")
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main", repo},
+		{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "first"},
+	} {
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+
+	th, err := m.Create(context.Background(), NewThread{ProviderID: "fake", Cwd: repo, Worktree: true, WorktreeFrom: "Fix the login bug", BranchPrefix: "lou/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(m.WorktreeRoot, "proj", "fix-the-login-bug-"+th.ID[:4])
+	if th.Cwd != want {
+		t.Fatalf("cwd %q, want %q", th.Cwd, want)
+	}
+	if _, err := os.Stat(want); err != nil {
+		t.Fatalf("worktree folder: %v", err)
+	}
+
+	if _, err := m.Create(context.Background(), NewThread{ProviderID: "fake", Cwd: tmp, Worktree: true}); err == nil {
+		t.Fatal("a worktree outside git should fail")
 	}
 }

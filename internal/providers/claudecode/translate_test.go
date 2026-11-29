@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/agent/agenttest"
 )
 
 // Fixtures in testdata/ are real Claude Code transcripts (sanitized).
@@ -93,7 +94,7 @@ func replayTranslator(t *testing.T, name string, decide func(agent.ApprovalReque
 			assertReplyMatches(t, o.replies, fl.msg)
 		}
 	}
-	checkInvariants(t, events)
+	agenttest.CheckInvariants(t, events)
 	return events
 }
 
@@ -119,48 +120,6 @@ func assertReplyMatches(t *testing.T, replies [][]byte, want map[string]any) {
 	}
 }
 
-// checkInvariants holds for every transcript: items open before they
-// close, deltas only touch open items, and turns are well nested.
-func checkInvariants(t *testing.T, events []agent.Event) {
-	t.Helper()
-	open := map[string]bool{}
-	inTurn := false
-	for i, e := range events {
-		switch e.Kind {
-		case agent.EventTurnStarted:
-			if inTurn {
-				t.Errorf("event %d: turn started inside a turn", i)
-			}
-			inTurn = true
-		case agent.EventTurnCompleted:
-			if !inTurn {
-				t.Errorf("event %d: turn completed outside a turn", i)
-			}
-			if len(open) > 0 {
-				t.Errorf("event %d: turn ended with open items %v", i, open)
-			}
-			inTurn = false
-		case agent.EventItemStarted:
-			open[e.ItemID] = true
-		case agent.EventItemDelta:
-			if !open[e.ItemID] {
-				t.Errorf("event %d: delta for item %s that isn't open", i, e.ItemID)
-			}
-		case agent.EventItemCompleted:
-			if !open[e.ItemID] {
-				t.Errorf("event %d: completed item %s that never started", i, e.ItemID)
-			}
-			delete(open, e.ItemID)
-		}
-		if e.Kind != agent.EventSessionStarted && e.Kind != agent.EventError && !inTurn && e.Kind != agent.EventTurnCompleted {
-			t.Errorf("event %d (%s) outside a turn", i, e.Kind)
-		}
-	}
-	if inTurn {
-		t.Error("transcript ended mid-turn")
-	}
-}
-
 func allow(agent.ApprovalRequest) agent.DecisionKind { return agent.DecisionAllow }
 
 func count(events []agent.Event, pred func(agent.Event) bool) int {
@@ -171,20 +130,6 @@ func count(events []agent.Event, pred func(agent.Event) bool) int {
 		}
 	}
 	return n
-}
-
-func of(k agent.EventKind) func(agent.Event) bool {
-	return func(e agent.Event) bool { return e.Kind == k }
-}
-
-func completedItems(events []agent.Event, kind agent.ItemKind) []agent.Item {
-	var out []agent.Item
-	for _, e := range events {
-		if e.Kind == agent.EventItemCompleted && e.Item.Kind == kind {
-			out = append(out, *e.Item)
-		}
-	}
-	return out
 }
 
 func turnResults(events []agent.Event) []agent.TurnResult {
@@ -199,10 +144,10 @@ func turnResults(events []agent.Event) []agent.TurnResult {
 
 func TestTranslateText(t *testing.T) {
 	evs := replayTranslator(t, "text", allow)
-	if n := count(evs, of(agent.EventSessionStarted)); n != 1 {
+	if n := count(evs, agenttest.Of(agent.EventSessionStarted)); n != 1 {
 		t.Fatalf("session.started ×%d", n)
 	}
-	msgs := completedItems(evs, agent.ItemMessage)
+	msgs := agenttest.CompletedItems(evs, agent.ItemMessage)
 	if len(msgs) != 1 || strings.TrimSpace(msgs[0].Text) != "pong" {
 		t.Fatalf("messages = %+v", msgs)
 	}
@@ -228,7 +173,7 @@ func TestTranslateText(t *testing.T) {
 
 func TestTranslateAllow(t *testing.T) {
 	evs := replayTranslator(t, "allow", allow)
-	tools := completedItems(evs, agent.ItemToolCall)
+	tools := agenttest.CompletedItems(evs, agent.ItemToolCall)
 	if len(tools) == 0 {
 		t.Fatal("no tool calls")
 	}
@@ -247,7 +192,7 @@ func TestTranslateAllow(t *testing.T) {
 	if !sawWrite {
 		t.Error("no Write tool call")
 	}
-	if count(evs, of(agent.EventApprovalRequested)) == 0 || count(evs, of(agent.EventApprovalResolved)) == 0 {
+	if count(evs, agenttest.Of(agent.EventApprovalRequested)) == 0 || count(evs, agenttest.Of(agent.EventApprovalResolved)) == 0 {
 		t.Error("expected an approval round trip")
 	}
 	if r := turnResults(evs); len(r) != 1 || r[0].Status != agent.TurnCompleted {
@@ -257,11 +202,11 @@ func TestTranslateAllow(t *testing.T) {
 
 func TestTranslateDeny(t *testing.T) {
 	evs := replayTranslator(t, "deny", func(agent.ApprovalRequest) agent.DecisionKind { return agent.DecisionDeny })
-	tools := completedItems(evs, agent.ItemToolCall)
+	tools := agenttest.CompletedItems(evs, agent.ItemToolCall)
 	if len(tools) != 1 || tools[0].Status != agent.StatusDeclined {
 		t.Fatalf("tools = %+v", tools)
 	}
-	msgs := completedItems(evs, agent.ItemMessage)
+	msgs := agenttest.CompletedItems(evs, agent.ItemMessage)
 	if len(msgs) == 0 || !strings.Contains(msgs[len(msgs)-1].Text, "DENIED") {
 		t.Fatalf("messages = %+v", msgs)
 	}
@@ -273,11 +218,11 @@ func TestTranslateInterruptThenContinue(t *testing.T) {
 	if len(r) != 2 || r[0].Status != agent.TurnInterrupted || r[1].Status != agent.TurnCompleted {
 		t.Fatalf("turns = %+v", r)
 	}
-	msgs := completedItems(evs, agent.ItemMessage)
+	msgs := agenttest.CompletedItems(evs, agent.ItemMessage)
 	if len(msgs) == 0 || !strings.Contains(msgs[len(msgs)-1].Text, "42") {
 		t.Fatalf("context lost after interrupt: %+v", msgs)
 	}
-	if n := count(evs, of(agent.EventSessionStarted)); n != 1 {
+	if n := count(evs, agenttest.Of(agent.EventSessionStarted)); n != 1 {
 		t.Fatalf("session.started ×%d, want 1 (same session)", n)
 	}
 }
@@ -288,7 +233,7 @@ func TestTranslateMultiTurn(t *testing.T) {
 	if len(r) != 2 || r[0].Status != agent.TurnCompleted || r[1].Status != agent.TurnCompleted {
 		t.Fatalf("turns = %+v", r)
 	}
-	if count(evs, of(agent.EventTurnStarted)) != 2 {
+	if count(evs, agenttest.Of(agent.EventTurnStarted)) != 2 {
 		t.Fatal("want 2 turn.started")
 	}
 }
@@ -307,10 +252,10 @@ func TestTranslateAllowForSession(t *testing.T) {
 		t.Fatal("allow-for-session was not offered")
 	}
 	// Only the first write asks; the second runs under acceptEdits.
-	if n := count(evs, of(agent.EventApprovalRequested)); n != 1 {
+	if n := count(evs, agenttest.Of(agent.EventApprovalRequested)); n != 1 {
 		t.Fatalf("approvals = %d, want 1", n)
 	}
-	if n := len(completedItems(evs, agent.ItemToolCall)); n != 2 {
+	if n := len(agenttest.CompletedItems(evs, agent.ItemToolCall)); n != 2 {
 		t.Fatalf("tool calls = %d, want 2", n)
 	}
 }
@@ -323,8 +268,8 @@ func TestTranslateWithoutPartialMessages(t *testing.T) {
 	o2 := tr.Line([]byte(`{"type":"assistant","message":{"id":"m1","role":"assistant","content":[{"type":"text","text":"hi"}]}}`))
 	o3 := tr.Line([]byte(`{"type":"result","subtype":"success","result":"hi","usage":{"input_tokens":1,"output_tokens":1}}`))
 	evs := append(append(o.events, o2.events...), o3.events...)
-	checkInvariants(t, evs)
-	if msgs := completedItems(evs, agent.ItemMessage); len(msgs) != 1 || msgs[0].Text != "hi" {
+	agenttest.CheckInvariants(t, evs)
+	if msgs := agenttest.CompletedItems(evs, agent.ItemMessage); len(msgs) != 1 || msgs[0].Text != "hi" {
 		t.Fatalf("messages = %+v", msgs)
 	}
 }
@@ -358,7 +303,7 @@ func TestTranslateExitedMidTurn(t *testing.T) {
 	evs := tr.BeginTurn().events
 	evs = append(evs, tr.Line([]byte(`{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"text"}}}`)).events...)
 	evs = append(evs, tr.Exited("boom").events...)
-	checkInvariants(t, evs)
+	agenttest.CheckInvariants(t, evs)
 	if count(evs, func(e agent.Event) bool { return e.Kind == agent.EventError && e.Error.Fatal }) != 1 {
 		t.Fatal("want one fatal error")
 	}

@@ -7,16 +7,13 @@ package claudecode
 
 import (
 	"context"
-	"errors"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/cliproc"
 )
 
 // Provider is the Claude Code provider.
@@ -52,17 +49,18 @@ func (p *Provider) Capabilities() agent.Capabilities {
 			{ID: "default", Label: "Ask before edits", Description: "Asks before running commands or changing files"},
 			{ID: "acceptEdits", Label: "Accept edits", Description: "Edits files freely, asks before commands"},
 			{ID: "plan", Label: "Plan only", Description: "Read-only. Proposes a plan first"},
-			{ID: "bypassPermissions", Label: "Bypass permissions", Description: "Never asks. Use with care"},
+			{ID: "bypassPermissions", Label: "Bypass permissions", Description: "Never asks. Use with care", Danger: true},
 		},
 	}
 }
 
 func (p *Provider) Models(context.Context) ([]agent.Model, error) {
 	// Aliases always resolve to the latest model of each family.
+	// Haiku doesn't take an effort level, so it offers none.
 	return []agent.Model{
-		{ID: defaultModel, Name: "Default", Description: "Let Claude Code choose"},
-		{ID: "opus", Name: "Opus", Description: "Most capable, for hard problems"},
-		{ID: "sonnet", Name: "Sonnet", Description: "Fast and capable"},
+		{ID: defaultModel, Name: "Default", Description: "Let Claude Code choose", Efforts: efforts},
+		{ID: "opus", Name: "Opus", Description: "Most capable, for hard problems", Efforts: efforts},
+		{ID: "sonnet", Name: "Sonnet", Description: "Fast and capable", Efforts: efforts},
 		{ID: "haiku", Name: "Haiku", Description: "Fastest, for quick edits"},
 	}, nil
 }
@@ -75,24 +73,7 @@ func (p *Provider) binary() (string, error) {
 	if p.Path != "" {
 		return p.Path, nil
 	}
-	if env := os.Getenv("LOU_CLAUDE_PATH"); env != "" {
-		return env, nil
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		name := "claude"
-		if runtime.GOOS == "windows" {
-			name = "claude.exe"
-		}
-		native := filepath.Join(home, ".local", "bin", name)
-		if fi, err := os.Stat(native); err == nil && !fi.IsDir() {
-			return native, nil
-		}
-	}
-	path, err := exec.LookPath("claude")
-	if err != nil {
-		return "", errors.New("claude is not installed")
-	}
-	return path, nil
+	return cliproc.Find("claude", "LOU_CLAUDE_PATH", cliproc.Home(".local", "bin", "claude"))
 }
 
 // Detect reports whether claude is installed, caching the answer briefly
@@ -115,7 +96,7 @@ func (p *Provider) detect(ctx context.Context) agent.Status {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "--version")
-	configureProc(cmd)
+	cliproc.Configure(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return agent.Status{Message: "claude --version failed: " + err.Error()}
@@ -131,4 +112,21 @@ func (p *Provider) StartSession(_ context.Context, opts agent.SessionOptions, em
 		return nil, err
 	}
 	return startSession(bin, p.ExtraEnv, opts, emit)
+}
+
+// efforts are Claude Code's --effort levels, lowest first. With none set,
+// Claude Code picks its own.
+var efforts = []agent.Effort{
+	{ID: "low", Label: "Low", Description: "Quick answers, fewest tokens"},
+	{ID: "medium", Label: "Medium", Description: "Balanced for everyday work"},
+	{ID: "high", Label: "High", Description: "Thinks harder on difficult tasks"},
+	{ID: "xhigh", Label: "Extra high", Description: "Even deeper thinking"},
+	{ID: "max", Label: "Max", Description: "No limit on thinking"},
+}
+
+// Forget drops the cached status so the next Detect checks again.
+func (p *Provider) Forget() {
+	p.mu.Lock()
+	p.statusAt = time.Time{}
+	p.mu.Unlock()
 }
