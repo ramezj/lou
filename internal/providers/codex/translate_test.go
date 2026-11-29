@@ -262,3 +262,11 @@ func TestUsageAfterTheTurnIsDropped(t *testing.T) {
 		t.Fatalf("events = %s", kinds(o.events))
 	}
 }
+
+func TestEffortLabel(t *testing.T) {
+	for in, want := range map[string]string{"low": "Low", "xhigh": "Extra high", "max": "Max", "": ""} {
+		if got := effortLabel(in); got != want {
+			t.Errorf("effortLabel(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

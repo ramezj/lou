@@ -45,6 +45,8 @@ type userInput struct {
 type turnStartParams struct {
 	ThreadID string      `json:"threadId"`
 	Input    []userInput `json:"input"`
+	// Effort overrides the reasoning effort for this turn and later ones.
+	Effort string `json:"effort,omitempty"`
 }
 
 type turnResponse struct {
@@ -175,5 +177,11 @@ type modelListResponse struct {
 		Description string `json:"description"`
 		Hidden      bool   `json:"hidden"`
 		IsDefault   bool   `json:"isDefault"`
+
+		SupportedReasoningEfforts []struct {
+			ReasoningEffort string `json:"reasoningEffort"`
+			Description     string `json:"description"`
+		} `json:"supportedReasoningEfforts"`
+		DefaultReasoningEffort string `json:"defaultReasoningEffort"`
 	} `json:"data"`
 }

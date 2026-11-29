@@ -112,8 +112,17 @@ func (p *Provider) Models(ctx context.Context) ([]agent.Model, error) {
 		return list, nil
 	}
 	for _, m := range res.Data {
-		if !m.Hidden {
-			list = append(list, agent.Model{ID: m.ID, Name: m.DisplayName, Description: m.Description})
+		if m.Hidden {
+			continue
+		}
+		model := agent.Model{ID: m.ID, Name: m.DisplayName, Description: m.Description, DefaultEffort: m.DefaultReasoningEffort}
+		for _, e := range m.SupportedReasoningEfforts {
+			model.Efforts = append(model.Efforts, agent.Effort{ID: e.ReasoningEffort, Label: effortLabel(e.ReasoningEffort), Description: e.Description})
+		}
+		list = append(list, model)
+		if m.IsDefault {
+			// "Default" means this model, so it reasons the same way.
+			list[0].Efforts, list[0].DefaultEffort = model.Efforts, model.DefaultEffort
 		}
 	}
 	p.mu.Lock()
@@ -216,4 +225,16 @@ func (p *Provider) StartSession(_ context.Context, opts agent.SessionOptions, em
 		return nil, err
 	}
 	return startSession(bin, p.ExtraEnv, opts, emit)
+}
+
+// effortLabel names a Codex reasoning effort for menus: "xhigh" reads as
+// "Extra high"; others are capitalised.
+func effortLabel(id string) string {
+	switch id {
+	case "xhigh":
+		return "Extra high"
+	case "":
+		return ""
+	}
+	return strings.ToUpper(id[:1]) + id[1:]
 }

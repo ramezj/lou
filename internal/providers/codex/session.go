@@ -28,6 +28,8 @@ type session struct {
 	emit   agent.Emit
 
 	threadID string
+	// effort is sent with every turn; empty leaves Codex's own default.
+	effort string
 
 	mu      sync.Mutex // guards everything below and the translator
 	tr      *translator
@@ -88,6 +90,7 @@ func (s *session) handshake(ctx context.Context, opts agent.SessionOptions) erro
 	if err := initialize(ctx, s.conn); err != nil {
 		return err
 	}
+	s.effort = opts.Effort
 	mode := modeFor(opts.PermissionMode)
 	p := threadParams{Cwd: opts.Cwd, ApprovalPolicy: mode.approval, Sandbox: mode.sandbox}
 	if opts.Model != "" && opts.Model != defaultModel {
@@ -192,6 +195,7 @@ func (s *session) Send(ctx context.Context, in agent.Input) error {
 	err := s.conn.Call(ctx, "turn/start", turnStartParams{
 		ThreadID: s.threadID,
 		Input:    []userInput{{Type: "text", Text: in.Text, TextElements: []any{}}},
+		Effort:   s.effort,
 	}, &res)
 	s.mu.Lock()
 	defer s.mu.Unlock()
