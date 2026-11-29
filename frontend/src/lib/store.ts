@@ -28,6 +28,8 @@ interface State {
   /** The folder the home composer will start a thread in. */
   homeCwd: string
   views: Record<string, ThreadView>
+  /** The open settings page; undefined when settings are closed. */
+  settingsPage?: string
 
   init(): Promise<void>
   refreshThreads(): Promise<void>
@@ -41,6 +43,8 @@ interface State {
   interrupt(): Promise<void>
   updateSettings(model: string, permissionMode: string): Promise<void>
   respond(approvalId: string, decision: string, message?: string): Promise<void>
+  openSettings(page?: string): void
+  closeSettings(): void
 }
 
 let unsubscribe: (() => void) | undefined
@@ -157,5 +161,13 @@ export const useLou = create<State>((set, get) => ({
     const id = get().selectedId
     if (!id) return
     await RespondApproval(id, approvalId, agent.Decision.createFrom({ kind: decision, message })).catch(fail("Answering"))
+  },
+
+  openSettings(page = "general") {
+    set({ settingsPage: page })
+  },
+
+  closeSettings() {
+    set({ settingsPage: undefined })
   },
 }))
