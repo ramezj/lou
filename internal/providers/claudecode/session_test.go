@@ -7,11 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/agent/agenttest"
 )
 
 // The test binary doubles as a fake `claude`: when LOU_FAKE_CLAUDE is set it
@@ -56,56 +56,6 @@ func fakeClaude(fixture string) int {
 	return 0
 }
 
-type sink struct {
-	mu     sync.Mutex
-	events []agent.Event
-	ch     chan struct{}
-}
-
-func newSink() *sink { return &sink{ch: make(chan struct{}, 4096)} }
-
-func (s *sink) emit(e agent.Event) {
-	s.mu.Lock()
-	s.events = append(s.events, e)
-	s.mu.Unlock()
-	s.ch <- struct{}{}
-}
-
-func (s *sink) waitFor(t *testing.T, pred func(agent.Event) bool) agent.Event {
-	t.Helper()
-	return s.waitFrom(t, 0, 10*time.Second, pred)
-}
-
-// mark returns the number of events seen so far, for waitFrom.
-func (s *sink) mark() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return len(s.events)
-}
-
-// waitFrom waits for a matching event at or after index from.
-func (s *sink) waitFrom(t *testing.T, from int, timeout time.Duration, pred func(agent.Event) bool) agent.Event {
-	t.Helper()
-	deadline := time.After(timeout)
-	seen := from
-	for {
-		s.mu.Lock()
-		for ; seen < len(s.events); seen++ {
-			if pred(s.events[seen]) {
-				e := s.events[seen]
-				s.mu.Unlock()
-				return e
-			}
-		}
-		s.mu.Unlock()
-		select {
-		case <-s.ch:
-		case <-deadline:
-			t.Fatal("timed out waiting for event")
-		}
-	}
-}
-
 func fakeProvider(t *testing.T, fixture string, extraEnv ...string) *Provider {
 	t.Helper()
 	exe, err := os.Executable()
@@ -116,10 +66,10 @@ func fakeProvider(t *testing.T, fixture string, extraEnv ...string) *Provider {
 	return &Provider{Path: exe, ExtraEnv: append([]string{"LOU_FAKE_CLAUDE=" + abs}, extraEnv...)}
 }
 
-func start(t *testing.T, p *Provider) (agent.Session, *sink) {
+func start(t *testing.T, p *Provider) (agent.Session, *agenttest.Sink) {
 	t.Helper()
-	s := newSink()
-	sess, err := p.StartSession(context.Background(), agent.SessionOptions{Cwd: t.TempDir(), Model: "haiku"}, s.emit)
+	s := agenttest.NewSink()
+	sess, err := p.StartSession(context.Background(), agent.SessionOptions{Cwd: t.TempDir(), Model: "haiku"}, s.Emit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,37 +87,35 @@ func TestSessionApprovalOverStdio(t *testing.T) {
 	if err := sess.Send(ctx, agent.Input{Text: "again"}); err != errBusy {
 		t.Fatalf("second send: %v, want errBusy", err)
 	}
-	req := s.waitFor(t, of(agent.EventApprovalRequested))
+	req := s.WaitFor(t, agenttest.Of(agent.EventApprovalRequested))
 	if err := sess.RespondApproval(ctx, req.Approval.ID, agent.Decision{Kind: agent.DecisionAllow}); err != nil {
 		t.Fatal(err)
 	}
-	done := s.waitFor(t, of(agent.EventTurnCompleted))
+	done := s.WaitFor(t, agenttest.Of(agent.EventTurnCompleted))
 	if done.Turn.Status != agent.TurnCompleted {
 		t.Fatalf("turn = %+v", done.Turn)
 	}
 	// The turn is over, so the session accepts the next message.
-	s.mu.Lock()
-	evs := append([]agent.Event(nil), s.events...)
-	s.mu.Unlock()
-	checkInvariants(t, evs)
+	evs := s.Events()
+	agenttest.CheckInvariants(t, evs)
 }
 
 func TestSessionInterruptAndContinue(t *testing.T) {
 	sess, s := start(t, fakeProvider(t, "interrupt"))
 	ctx := context.Background()
 	_ = sess.Send(ctx, agent.Input{Text: "remember 42, then a long story"})
-	s.waitFor(t, of(agent.EventItemStarted))
+	s.WaitFor(t, agenttest.Of(agent.EventItemStarted))
 	if err := sess.Interrupt(ctx); err != nil {
 		t.Fatal(err)
 	}
-	first := s.waitFor(t, of(agent.EventTurnCompleted))
+	first := s.WaitFor(t, agenttest.Of(agent.EventTurnCompleted))
 	if first.Turn.Status != agent.TurnInterrupted {
 		t.Fatalf("first turn = %+v", first.Turn)
 	}
 	if err := sess.Send(ctx, agent.Input{Text: "what number?"}); err != nil {
 		t.Fatal(err)
 	}
-	second := s.waitFor(t, func(e agent.Event) bool {
+	second := s.WaitFor(t, func(e agent.Event) bool {
 		return e.Kind == agent.EventTurnCompleted && e.Turn.Status == agent.TurnCompleted
 	})
 	_ = second
@@ -176,9 +124,9 @@ func TestSessionInterruptAndContinue(t *testing.T) {
 func TestSessionCrashIsReported(t *testing.T) {
 	sess, s := start(t, fakeProvider(t, "text", "LOU_FAKE_CLAUDE_CRASH=1"))
 	_ = sess.Send(context.Background(), agent.Input{Text: "hi"})
-	s.waitFor(t, of(agent.EventTurnCompleted))
+	s.WaitFor(t, agenttest.Of(agent.EventTurnCompleted))
 	// After the turn the fake exits with an error; lou reports it as fatal.
-	e := s.waitFor(t, func(e agent.Event) bool { return e.Kind == agent.EventError })
+	e := s.WaitFor(t, func(e agent.Event) bool { return e.Kind == agent.EventError })
 	if !e.Error.Fatal || !strings.Contains(e.Error.Message, "simulated crash") {
 		t.Fatalf("error = %+v", e.Error)
 	}

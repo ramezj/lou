@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/agent/agenttest"
 )
 
 // TestLive runs a real conversation against the installed claude CLI.
@@ -28,8 +29,8 @@ func TestLive(t *testing.T) {
 		t.Skip(st.Message)
 	}
 	dir := t.TempDir()
-	s := newSink()
-	sess, err := p.StartSession(context.Background(), agent.SessionOptions{Cwd: dir, Model: "haiku"}, s.emit)
+	s := agenttest.NewSink()
+	sess, err := p.StartSession(context.Background(), agent.SessionOptions{Cwd: dir, Model: "haiku"}, s.Emit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,9 +41,7 @@ func TestLive(t *testing.T) {
 		if !t.Failed() {
 			return
 		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		for _, e := range s.events {
+		for _, e := range s.Events() {
 			line := string(e.Kind)
 			switch {
 			case e.Item != nil && e.Item.Tool != nil:
@@ -64,7 +63,7 @@ func TestLive(t *testing.T) {
 	// later waits only look at this turn's events.
 	send := func(text string) int {
 		t.Helper()
-		from := s.mark()
+		from := s.Mark()
 		if err := sess.Send(ctx, agent.Input{Text: text}); err != nil {
 			t.Fatal(err)
 		}
@@ -72,11 +71,11 @@ func TestLive(t *testing.T) {
 	}
 	waitTurn := func(from int) agent.TurnResult {
 		t.Helper()
-		return *s.waitFrom(t, from, timeout, of(agent.EventTurnCompleted)).Turn
+		return *s.WaitFrom(t, from, timeout, agenttest.Of(agent.EventTurnCompleted)).Turn
 	}
 	answer := func(from int, d agent.DecisionKind) agent.ApprovalRequest {
 		t.Helper()
-		e := s.waitFrom(t, from, timeout, of(agent.EventApprovalRequested))
+		e := s.WaitFrom(t, from, timeout, agenttest.Of(agent.EventApprovalRequested))
 		if err := sess.RespondApproval(ctx, e.Approval.ID, agent.Decision{Kind: d}); err != nil {
 			t.Fatal(err)
 		}
@@ -106,7 +105,7 @@ func TestLive(t *testing.T) {
 
 	// Turn 3: interrupted once output starts streaming.
 	from = send("Write a 500 word story about a lighthouse.")
-	s.waitFrom(t, from, timeout, of(agent.EventItemStarted))
+	s.WaitFrom(t, from, timeout, agenttest.Of(agent.EventItemStarted))
 	if err := sess.Interrupt(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -120,11 +119,9 @@ func TestLive(t *testing.T) {
 		t.Fatalf("turn 4: %+v", r)
 	}
 
-	s.mu.Lock()
-	evs := append([]agent.Event(nil), s.events...)
-	s.mu.Unlock()
-	checkInvariants(t, evs)
-	msgs := completedItems(evs, agent.ItemMessage)
+	evs := s.Events()
+	agenttest.CheckInvariants(t, evs)
+	msgs := agenttest.CompletedItems(evs, agent.ItemMessage)
 	if last := msgs[len(msgs)-1].Text; !strings.Contains(strings.ToLower(last), "marigold") {
 		t.Fatalf("lost context after interrupt; last reply %q", last)
 	}
