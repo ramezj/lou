@@ -30,6 +30,7 @@ type NewThread struct {
 	ProviderID     string `json:"providerId"`
 	Model          string `json:"model"`
 	PermissionMode string `json:"permissionMode"`
+	Effort         string `json:"effort"`
 	Cwd            string `json:"cwd"`
 	Title          string `json:"title"`
 }
@@ -73,7 +74,7 @@ func (m *Manager) Create(ctx context.Context, nt NewThread) (store.Thread, error
 	}
 	t := store.Thread{
 		ID: uuid.NewString(), Title: title, ProviderID: nt.ProviderID, Model: nt.Model,
-		PermissionMode: nt.PermissionMode, Cwd: nt.Cwd, CreatedAt: now, UpdatedAt: now,
+		PermissionMode: nt.PermissionMode, Effort: nt.Effort, Cwd: nt.Cwd, CreatedAt: now, UpdatedAt: now,
 	}
 	return t, m.store.CreateThread(ctx, t)
 }
@@ -111,10 +112,11 @@ func (m *Manager) Send(ctx context.Context, threadID, text string) error {
 // ErrTurnRunning is returned when a change must wait for the turn to end.
 var ErrTurnRunning = errors.New("wait for the current turn to finish")
 
-// UpdateSettings changes a thread's model and permission mode. The live
+// UpdateSettings changes a thread's model, permission mode and reasoning
+// effort. The live
 // session (if any) is closed, so the next message starts a new one with the
 // new settings, resuming the same provider session so context is kept.
-func (m *Manager) UpdateSettings(ctx context.Context, threadID, model, permissionMode string) error {
+func (m *Manager) UpdateSettings(ctx context.Context, threadID, model, permissionMode, effort string) error {
 	if lt := m.get(threadID); lt != nil {
 		lt.mu.Lock()
 		running := lt.running
@@ -123,7 +125,7 @@ func (m *Manager) UpdateSettings(ctx context.Context, threadID, model, permissio
 			return ErrTurnRunning
 		}
 	}
-	if err := m.store.UpdateThreadSettings(ctx, threadID, model, permissionMode); err != nil {
+	if err := m.store.UpdateThreadSettings(ctx, threadID, model, permissionMode, effort); err != nil {
 		return err
 	}
 	return m.Close(threadID)
@@ -225,7 +227,7 @@ func (m *Manager) ensureSession(ctx context.Context, t store.Thread) (*liveThrea
 		return nil, err
 	}
 	lt := &liveThread{seq: seq, pending: map[string]bool{}}
-	opts := agent.SessionOptions{Cwd: t.Cwd, Model: t.Model, PermissionMode: t.PermissionMode, ResumeID: t.ProviderSessionID}
+	opts := agent.SessionOptions{Cwd: t.Cwd, Model: t.Model, PermissionMode: t.PermissionMode, Effort: t.Effort, ResumeID: t.ProviderSessionID}
 	// The session may emit (e.g. session.started) before StartSession
 	// returns, so register the emitter against lt first.
 	sess, err := p.StartSession(ctx, opts, func(e agent.Event) { m.record(t.ID, lt, e) })

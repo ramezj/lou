@@ -41,7 +41,9 @@ interface State {
   remove(id: string): Promise<void>
   send(text: string): Promise<void>
   interrupt(): Promise<void>
-  updateSettings(model: string, permissionMode: string): Promise<void>
+  /** Changes the open thread's model, permission mode or reasoning effort;
+   * fields left out keep their current value. */
+  updateSettings(next: { model?: string; permissionMode?: string; effort?: string }): Promise<void>
   respond(approvalId: string, decision: string, message?: string): Promise<void>
   openSettings(page?: string): void
   closeSettings(): void
@@ -146,11 +148,11 @@ export const useLou = create<State>((set, get) => ({
     if (id) await Interrupt(id).catch(fail("Stopping"))
   },
 
-  async updateSettings(model, permissionMode) {
-    const id = get().selectedId
-    if (!id) return
+  async updateSettings(next) {
+    const t = get().threads.find((t) => t.id === get().selectedId)
+    if (!t) return
     try {
-      await UpdateThreadSettings(id, model, permissionMode)
+      await UpdateThreadSettings(t.id, next.model ?? t.model, next.permissionMode ?? t.permissionMode, next.effort ?? t.effort)
       await get().refreshThreads()
     } catch (err) {
       fail("Changing settings")(err)

@@ -284,14 +284,14 @@ func TestUpdateSettingsRestartsWithResume(t *testing.T) {
 
 	// Changing settings mid-turn is refused.
 	rec.waitFor(t, kind(agent.EventTurnStarted))
-	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != ErrTurnRunning {
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass", ""); err != ErrTurnRunning {
 		t.Fatalf("mid-turn update: %v, want ErrTurnRunning", err)
 	}
 	rec.waitFor(t, kind(agent.EventTurnCompleted))
 	before, _ := st.GetThread(ctx, th.ID)
 
 	// After the turn it's saved, and the next message resumes with them.
-	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass"); err != nil {
+	if err := m.UpdateSettings(ctx, th.ID, "fake-smart", "bypass", ""); err != nil {
 		t.Fatal(err)
 	}
 	if m.get(th.ID) != nil {

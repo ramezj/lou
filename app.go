@@ -135,10 +135,10 @@ func (a *App) RespondApproval(threadID, approvalID string, decision agent.Decisi
 	return a.threads.RespondApproval(a.ctx, threadID, approvalID, decision)
 }
 
-// UpdateThreadSettings changes a thread's model and permission mode. It
-// takes effect from the next message.
-func (a *App) UpdateThreadSettings(threadID, model, permissionMode string) error {
-	return a.threads.UpdateSettings(a.ctx, threadID, model, permissionMode)
+// UpdateThreadSettings changes a thread's model, permission mode and
+// reasoning effort. It takes effect from the next message.
+func (a *App) UpdateThreadSettings(threadID, model, permissionMode, effort string) error {
+	return a.threads.UpdateSettings(a.ctx, threadID, model, permissionMode, effort)
 }
 
 // Interrupt stops a thread's running turn.

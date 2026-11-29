@@ -172,7 +172,7 @@ export function HomeComposer() {
     const t = text.trim()
     if (!t || !provider || sending) return
     setSending(true)
-    const ok = await start({ providerId: provider.info.id, model, permissionMode: mode, cwd: homeCwd, title: "" }, t)
+    const ok = await start({ providerId: provider.info.id, model, permissionMode: mode, effort: "", cwd: homeCwd, title: "" }, t)
     setSending(false)
     if (ok) setText("")
   }
@@ -288,10 +288,10 @@ export function ThreadComposer({ thread, provider, running }: { thread: store.Th
             triggerClassName="text-foreground"
             options={[{ value: thread.providerId, label: provider?.info.name ?? thread.providerId }]}
           />
-          <PickerMenu title="Permissions" icon={modeIcon(mode)} value={mode} options={modes} disabled={running} onChange={(v) => void updateSettings(model, v)} />
+          <PickerMenu title="Permissions" icon={modeIcon(mode)} value={mode} options={modes} disabled={running} onChange={(v) => void updateSettings({ model, permissionMode: v })} />
         </>
       }
-      right={<PickerMenu title="Model" align="end" icon={modelIcon(model)} value={model} options={models} disabled={running} onChange={(v) => void updateSettings(v, mode)} />}
+      right={<PickerMenu title="Model" align="end" icon={modelIcon(model)} value={model} options={models} disabled={running} onChange={(v) => void updateSettings({ model: v, permissionMode: mode })} />}
       action={<SendButton stop={stop} disabled={!stop && (running || !text.trim())} />}
       footer={
         <>
