@@ -1,3 +1,5 @@
+import { useState } from "react"
+
 import type { ThreadView } from "@/lib/events"
 import { useLou } from "@/lib/store"
 import { HomeComposer, ThreadComposer } from "./chat/composer"
@@ -6,6 +8,7 @@ import { MessageList } from "./chat/message-list"
 /** The main card: the home screen (no thread open) or a thread. */
 export function Chat() {
   const { selectedId, views, threads, providers } = useLou()
+  const [homeText, setHomeText] = useState("")
   const thread = threads.find((t) => t.id === selectedId)
   const view = selectedId ? views[selectedId] : undefined
 
@@ -13,7 +16,7 @@ export function Chat() {
     return (
       <div className="relative flex flex-1 items-center justify-center px-6">
         <div className="relative w-full max-w-[720px] animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <HomeComposer />
+          <HomeComposer text={homeText} onText={setHomeText} />
         </div>
       </div>
     )

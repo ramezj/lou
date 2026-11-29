@@ -132,7 +132,7 @@ export function StatusDot({ ok }: { ok: boolean }) {
 }
 
 export const toolbarItem =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 text-[12.5px] text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 text-[13px] text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
 
 export function modelIcon(id: string): ReactNode {
   if (/opus/i.test(id)) return <SparklesIcon />
