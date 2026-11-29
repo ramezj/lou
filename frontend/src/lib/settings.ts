@@ -25,6 +25,10 @@ export interface Settings {
   translucent: boolean
   /** The accent used for reasoning and focus. */
   accent: string
+  /** Where new threads work: the folder itself, or a new git worktree. */
+  runIn: "local" | "worktree"
+  /** Starts the branch name of each new worktree. */
+  branchPrefix: string
   /** Interface text size in px. 13 is the design size; the whole window
    * zooms in proportion. */
   textSize: number
@@ -40,6 +44,8 @@ export const defaults: Settings = {
   translucent: true,
   accent: "#8fa8ff",
   textSize: 13,
+  runIn: "local",
+  branchPrefix: "lou/",
 }
 
 export const accents = ["#8fa8ff", "#6ccb8e", "#f2c46d", "#f07178", "#c4a7ff", "#f2f2f3"]
