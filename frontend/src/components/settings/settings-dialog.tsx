@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { BotIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
+import { BotIcon, BrainIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -8,6 +8,7 @@ import { AgentsPage } from "./agents"
 import { AppearancePage } from "./appearance"
 import { GeneralPage } from "./general"
 import { KeyboardPage } from "./keyboard"
+import { ModelsPage } from "./models"
 
 export interface Page {
   id: string
@@ -61,6 +62,16 @@ export const pages: Page[] = [
     description: "The coding agents lou can drive. lou runs the CLI you installed, with its own sign-in.",
     keywords: "claude codex gemini antigravity install status version",
     body: AgentsPage,
+  },
+  {
+    id: "models",
+    group: "Agents",
+    label: "Models & reasoning",
+    icon: BrainIcon,
+    title: "Models & reasoning",
+    description: "Defaults for new threads. You can still change both from the composer.",
+    keywords: "model effort reasoning thinking tokens usage default",
+    body: ModelsPage,
   },
 ]
 

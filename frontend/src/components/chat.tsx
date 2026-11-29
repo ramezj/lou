@@ -3,6 +3,7 @@ import { BugIcon, FileTextIcon, FolderIcon, GitBranchIcon, GitPullRequestIcon } 
 
 import type { ThreadView } from "@/lib/events"
 import { useGitInfo } from "@/lib/git"
+import { useSettings } from "@/lib/settings"
 import { baseName } from "@/lib/language"
 import { toolTitle } from "@/lib/tool-title"
 import { useLou } from "@/lib/store"
@@ -106,8 +107,9 @@ function StatusLine({ view }: { view: ThreadView }) {
     .reverse()
     .map((id) => view.items[id])
     .find((it) => it?.tool && it.status === "in_progress")
+  const showUsage = useSettings((s) => s.showUsage)
   const { input, output } = view.usage
-  const tokens = input + output
+  const tokens = showUsage ? input + output : 0
   return (
     <div className="flex h-4 items-center gap-2 pr-3.5 pl-5 text-xs">
       <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-reason" />

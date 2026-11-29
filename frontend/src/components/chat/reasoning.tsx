@@ -11,13 +11,15 @@ import {
   TraceTitle,
 } from "@/components/ui/trace"
 import type { ItemView } from "@/lib/events"
+import { useSettings } from "@/lib/settings"
 
-/** The agent's thinking: a line that shimmers while running. It stays
- * closed unless the user opens it; opening and closing it automatically
- * made everything below jump. */
+/** The agent's thinking: a line that shimmers while running. It starts
+ * open or closed as set in settings and then only moves when the user
+ * toggles it; opening and closing it automatically made everything below
+ * jump. */
 export const Reasoning = memo(function Reasoning({ item }: { item: ItemView }) {
   const running = item.status === "in_progress"
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => useSettings.getState().thinking === "expanded")
   const title = running ? "Thinking" : "Thought"
   const line = (
     <TraceLine status={running ? "running" : undefined}>
