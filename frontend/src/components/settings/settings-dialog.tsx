@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { BotIcon, BrainIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react"
+import { BotIcon, BrainIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -9,6 +9,7 @@ import { AppearancePage } from "./appearance"
 import { GeneralPage } from "./general"
 import { KeyboardPage } from "./keyboard"
 import { ModelsPage } from "./models"
+import { PermissionsPage } from "./permissions"
 
 export interface Page {
   id: string
@@ -72,6 +73,16 @@ export const pages: Page[] = [
     description: "Defaults for new threads. You can still change both from the composer.",
     keywords: "model effort reasoning thinking tokens usage default",
     body: ModelsPage,
+  },
+  {
+    id: "permissions",
+    group: "Agents",
+    label: "Permissions",
+    icon: ShieldCheckIcon,
+    title: "Permissions",
+    description: "What agents may do without asking, for new threads.",
+    keywords: "approval mode bypass plan ask edits full access sandbox",
+    body: PermissionsPage,
   },
 ]
 
