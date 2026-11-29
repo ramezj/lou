@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -31,6 +33,14 @@ type App struct {
 	store     *store.Store
 	providers *agent.Registry
 	threads   *threads.Manager
+	dbPath    string
+}
+
+// DataInfo describes lou's local data for the settings page.
+type DataInfo struct {
+	Path    string `json:"path"`
+	Bytes   int64  `json:"bytes"`
+	Threads int    `json:"threads"`
 }
 
 // ProviderView is a provider as shown in the UI.
@@ -62,7 +72,7 @@ func (a *App) startup(ctx context.Context) {
 		runtime.Quit(ctx)
 		return
 	}
-	a.store = st
+	a.store, a.dbPath = st, path
 	a.threads = threads.New(st, a.providers, func(_ string, ev json.RawMessage) {
 		runtime.EventsEmit(ctx, ThreadEventName, ev)
 	}, a.log)
@@ -162,6 +172,53 @@ func (a *App) Interrupt(threadID string) error {
 // the composer's footer. A folder outside git gives the zero value.
 func (a *App) GitInfo(dir string) gitinfo.Info {
 	return gitinfo.Read(a.ctx, dir)
+}
+
+// DataInfo reports where lou keeps its database, how big it is (with its
+// write-ahead log) and how many threads it holds.
+func (a *App) DataInfo() (DataInfo, error) {
+	info := DataInfo{Path: a.dbPath}
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		if st, err := os.Stat(a.dbPath + suffix); err == nil {
+			info.Bytes += st.Size()
+		}
+	}
+	list, err := a.store.ListThreads(a.ctx)
+	info.Threads = len(list)
+	return info, err
+}
+
+// OpenDataFolder shows the folder holding lou's database in the system's
+// file manager.
+func (a *App) OpenDataFolder() error {
+	dir := filepath.Dir(a.dbPath)
+	var cmd *exec.Cmd
+	switch goruntime.GOOS {
+	case "windows":
+		cmd = exec.Command("explorer", dir)
+	case "darwin":
+		cmd = exec.Command("open", dir)
+	default:
+		cmd = exec.Command("xdg-open", dir)
+	}
+	// Explorer exits 1 even when it opens the folder, so only a failure to
+	// start counts.
+	return cmd.Start()
+}
+
+// DeleteAllThreads deletes every thread and its history, stopping any
+// running sessions first.
+func (a *App) DeleteAllThreads() error {
+	list, err := a.store.ListThreads(a.ctx)
+	if err != nil {
+		return err
+	}
+	for _, t := range list {
+		if err := a.threads.Delete(a.ctx, t.ID); err != nil {
+			return fmt.Errorf("delete %q: %w", t.Title, err)
+		}
+	}
+	return nil
 }
 
 // PickDirectory opens a native folder picker. Returns "" if cancelled.

@@ -522,6 +522,22 @@ export namespace gitinfo {
 
 export namespace main {
 	
+	export class DataInfo {
+	    path: string;
+	    bytes: number;
+	    threads: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DataInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.bytes = source["bytes"];
+	        this.threads = source["threads"];
+	    }
+	}
 	export class ProviderView {
 	    info: agent.ProviderInfo;
 	    status: agent.Status;

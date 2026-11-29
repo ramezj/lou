@@ -6,6 +6,14 @@ export function CreateThread(arg1) {
   return window['go']['main']['App']['CreateThread'](arg1);
 }
 
+export function DataInfo() {
+  return window['go']['main']['App']['DataInfo']();
+}
+
+export function DeleteAllThreads() {
+  return window['go']['main']['App']['DeleteAllThreads']();
+}
+
 export function DeleteThread(arg1) {
   return window['go']['main']['App']['DeleteThread'](arg1);
 }
@@ -24,6 +32,10 @@ export function ListProviders() {
 
 export function ListThreads() {
   return window['go']['main']['App']['ListThreads']();
+}
+
+export function OpenDataFolder() {
+  return window['go']['main']['App']['OpenDataFolder']();
 }
 
 export function PickDirectory() {
