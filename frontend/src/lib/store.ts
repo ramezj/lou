@@ -23,13 +23,19 @@ const fail = (what: string) => (err: unknown) => {
 interface State {
   providers: main.ProviderView[]
   threads: store.Thread[]
+  /** The open thread; undefined shows the home screen. */
   selectedId?: string
+  /** The folder the home composer will start a thread in. */
+  homeCwd: string
   views: Record<string, ThreadView>
 
   init(): Promise<void>
   refreshThreads(): Promise<void>
   select(id: string): Promise<void>
-  create(nt: Omit<threads.NewThread, "convertValues">): Promise<void>
+  goHome(cwd?: string): void
+  setHomeCwd(cwd: string): void
+  /** Creates a thread and sends its first message. */
+  start(nt: Omit<threads.NewThread, "convertValues">, text: string): Promise<boolean>
   remove(id: string): Promise<void>
   send(text: string): Promise<void>
   interrupt(): Promise<void>
@@ -42,6 +48,7 @@ let unsubscribe: (() => void) | undefined
 export const useLou = create<State>((set, get) => ({
   providers: [],
   threads: [],
+  homeCwd: "",
   views: {},
 
   async init() {
@@ -68,7 +75,6 @@ export const useLou = create<State>((set, get) => ({
     })
     const [providers, list] = await Promise.all([ListProviders(), ListThreads()])
     set({ providers, threads: list })
-    if (list[0]) await get().select(list[0].id)
   },
 
   async refreshThreads() {
@@ -91,13 +97,24 @@ export const useLou = create<State>((set, get) => ({
     })
   },
 
-  async create(nt) {
+  goHome(cwd) {
+    set((s) => ({ selectedId: undefined, homeCwd: cwd ?? s.homeCwd }))
+  },
+
+  setHomeCwd(cwd) {
+    set({ homeCwd: cwd })
+  },
+
+  async start(nt, text) {
     try {
       const t = await CreateThread(threads.NewThread.createFrom(nt))
       await get().refreshThreads()
       await get().select(t.id)
+      await SendMessage(t.id, text)
+      return true
     } catch (err) {
-      fail("Creating thread")(err)
+      fail("Starting thread")(err)
+      return false
     }
   },
 
