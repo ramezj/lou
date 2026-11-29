@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import { BotIcon, BrainIcon, DatabaseIcon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, XIcon } from "lucide-react"
+import { BotIcon, BrainIcon, DatabaseIcon, FolderGit2Icon, KeyboardIcon, PaletteIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, XIcon } from "lucide-react"
 
 import { useLou } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -11,6 +11,7 @@ import { GeneralPage } from "./general"
 import { KeyboardPage } from "./keyboard"
 import { ModelsPage } from "./models"
 import { PermissionsPage } from "./permissions"
+import { WorktreesPage } from "./worktrees"
 
 export interface Page {
   id: string
@@ -84,6 +85,16 @@ export const pages: Page[] = [
     description: "What agents may do without asking, for new threads.",
     keywords: "approval mode bypass plan ask edits full access sandbox",
     body: PermissionsPage,
+  },
+  {
+    id: "worktrees",
+    group: "Work",
+    label: "Worktrees",
+    icon: FolderGit2Icon,
+    title: "Worktrees",
+    description: "Give a thread its own branch and folder, so it can't touch your checkout until you merge.",
+    keywords: "git branch worktree local prefix",
+    body: WorktreesPage,
   },
   {
     id: "data",
