@@ -222,7 +222,7 @@
 /* An approval waiting on you: glass with an accent edge. */
 .approval-glass {
     background: rgb(24 24 27 / 92%);
-    border: 1px solid rgb(143 168 255 / 30%);
+    border: 1px solid color-mix(in srgb, var(--reason) 30%, transparent);
     box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
     backdrop-filter: blur(16px);
 }
