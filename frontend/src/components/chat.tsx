@@ -27,7 +27,7 @@ export function Chat() {
   if (!thread) {
     return (
       <div className="relative flex flex-1 items-center justify-center px-6">
-        <div className="flex w-full max-w-[800px] animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-2 duration-500">
+        <div className="flex w-full max-w-[880px] animate-in flex-col items-center gap-7 fade-in slide-in-from-bottom-2 duration-500">
           <div className="flex flex-col items-center gap-2 text-center">
             <h1 className="text-[28px] font-medium tracking-[-0.02em]">What should we build?</h1>
             <p className="text-sm text-faint">Pick an agent, point it at a folder, and describe the task.</p>
@@ -101,7 +101,7 @@ function ThreadHeader({ title, cwd }: { title: string; cwd: string }) {
 }
 
 /** What the agent is doing right now, and the tokens used so far. It lines
- * up with the composer's text (20px in) and send button (14px in). */
+ * up with the composer's text (24px in) and send button (14px in). */
 function StatusLine({ view }: { view: ThreadView }) {
   const doing = [...view.order]
     .reverse()
@@ -111,7 +111,7 @@ function StatusLine({ view }: { view: ThreadView }) {
   const { input, output } = view.usage
   const tokens = showUsage ? input + output : 0
   return (
-    <div className="flex h-4 items-center gap-2 pr-3.5 pl-5 text-xs">
+    <div className="flex h-4 items-center gap-2 pr-3.5 pl-6 text-xs">
       <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-reason" />
       <span className="min-w-0 flex-1 truncate text-muted-foreground">
         {doing?.tool ? toolTitle(doing.tool, doing.status) : "Working…"}

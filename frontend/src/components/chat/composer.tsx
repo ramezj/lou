@@ -21,12 +21,12 @@ import { ModelPicker } from "./model-picker"
 import { modeIcon, PickerMenu } from "./picker-menu"
 import { ReasoningMenu } from "./reasoning-menu"
 
-/* The composer, as designed in lou.pen. A glass shell (8px corners, 4px
- * padding) holds a solid card whose corners are 8 - 4 = 4px. Two columns
- * line up through the whole thing, counting the 1px borders:
+/* The composer, as designed in lou.pen. A glass shell (13px corners) holds
+ * a solid card (8px corners) behind 4px of padding and a 1px border. Two
+ * columns line up through the whole thing, counting the 1px borders:
  *   left:  the typed text, the first toolbar item's content and the footer's
- *          first icon all start 20px from the shell's outer edge
- *          (1 border + 4 padding + 1 border + 14);
+ *          first icon all start 24px from the shell's outer edge
+ *          (1 border + 4 padding + 1 border + 18);
  *   right: the send button and the footer hint both end 14px from it
  *          (1 + 4 + 1 + 8 on the card; 1 + 4 + 9 on the footer). */
 function ComposerFrame({
@@ -63,7 +63,7 @@ function ComposerFrame({
       className="composer-shell rounded-surface p-1 pb-0"
     >
       <div className="composer-card flex flex-col rounded-control">
-        <div className="px-3.5 pt-4 pb-5">
+        <div className="px-[18px] pt-5 pb-6">
           <textarea
             ref={inputRef}
             autoFocus
@@ -84,10 +84,10 @@ function ComposerFrame({
               }
             }}
             placeholder={placeholder}
-            className={cn("field-sizing-content block max-h-60 w-full resize-none bg-transparent p-0 text-[15px] leading-normal text-foreground outline-none placeholder:text-faint disabled:cursor-not-allowed", tall ? "min-h-[67px]" : "min-h-[22px]")}
+            className={cn("field-sizing-content block max-h-60 w-full resize-none bg-transparent p-0 text-base leading-normal text-foreground outline-none placeholder:text-faint disabled:cursor-not-allowed", tall ? "min-h-[72px]" : "min-h-6")}
           />
         </div>
-        <div className="flex min-w-0 items-center gap-0.5 pr-2 pb-2 pl-1.5">
+        <div className="flex min-w-0 items-center gap-1 pr-2 pb-2 pl-2">
           {tools}
           <div className="flex-1" />
           {action}
@@ -95,8 +95,8 @@ function ComposerFrame({
       </div>
       {/* The footer runs to the shell's bottom border (no padding under it),
           so its text sits in the middle of the gap between the card and the
-          shell's edge: 9px above and 9px below. */}
-      <div className="flex h-[34px] items-center gap-3.5 pr-[9px] pl-[15px] text-xs">{footer}</div>
+          shell's edge. */}
+      <div className="flex h-10 items-center gap-4 pr-[9px] pl-[19px] text-[13px]">{footer}</div>
     </form>
   )
 }
@@ -111,12 +111,12 @@ function SendButton({ stop, disabled }: { stop: boolean; disabled: boolean }) {
           aria-label={stop ? "Stop" : "Send"}
           disabled={disabled}
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color] active:scale-95",
+            "flex size-9 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color] active:scale-95",
             stop ? "bg-white/10 text-foreground hover:bg-white/15" : "solid-action",
           )}
         >
           <span key={stop ? "stop" : "send"} className="flex animate-in zoom-in-50 fade-in duration-150">
-            {stop ? <span className="size-2.5 rounded-[2px] bg-current" /> : <ArrowUpIcon className="size-4" />}
+            {stop ? <span className="size-3 rounded-[2px] bg-current" /> : <ArrowUpIcon className="size-[18px]" />}
           </span>
         </button>
       </TooltipTrigger>
@@ -148,14 +148,14 @@ function WorkspaceBar({
   const prefix = useSettings((s) => s.branchPrefix)
   const folder = (
     <>
-      <FolderIcon className="size-3.5 shrink-0 text-faint" />
+      <FolderIcon className="size-4 shrink-0 text-faint" />
       <span className="max-w-56 truncate">{cwd ? baseName(cwd) : onPick ? "Choose a folder" : "Home folder"}</span>
     </>
   )
   const inWorktree = newWorktree || git.worktree
   const env = (
     <>
-      {inWorktree ? <FolderGit2Icon className="size-3.5 text-reason" /> : <MonitorIcon className="size-3.5 text-muted-foreground" />}
+      {inWorktree ? <FolderGit2Icon className="size-4 text-reason" /> : <MonitorIcon className="size-4 text-muted-foreground" />}
       {newWorktree ? "New worktree" : git.worktree ? "Worktree" : "Local"}
     </>
   )
@@ -168,7 +168,7 @@ function WorkspaceBar({
               {env}
             </RunInMenu>
           ) : (
-            <span className="flex shrink-0 items-center gap-1.5 font-medium text-foreground" title={git.worktree ? "A git worktree: its own branch and folder" : "Your checkout"}>
+            <span className="flex shrink-0 items-center gap-2 font-medium text-foreground" title={git.worktree ? "A git worktree: its own branch and folder" : "Your checkout"}>
               {env}
             </span>
           )}
@@ -176,17 +176,17 @@ function WorkspaceBar({
         </>
       )}
       {onPick ? (
-        <button type="button" onClick={onPick} title={cwd || "Pick the folder the agent works in"} className="flex min-w-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
+        <button type="button" onClick={onPick} title={cwd || "Pick the folder the agent works in"} className="flex min-w-0 items-center gap-2 text-muted-foreground transition-colors hover:text-foreground">
           {folder}
         </button>
       ) : (
-        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground" title={cwd || "Your home folder"}>
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground" title={cwd || "Your home folder"}>
           {folder}
         </span>
       )}
       {git.branch && (
-        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <GitBranchIcon className="size-3.5 shrink-0 text-faint" />
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+          <GitBranchIcon className="size-4 shrink-0 text-faint" />
           <span className="max-w-48 truncate">{newWorktree ? `${prefix}…` : git.branch}</span>
         </span>
       )}
@@ -205,7 +205,7 @@ function RunInMenu({ cwd, newWorktree, onRunIn, children }: { cwd: string; newWo
   return (
     <DropdownMenu modal={false} onOpenChange={(o) => o && void Worktrees(cwd).then(setTrees)}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="-mx-1.5 flex h-6 shrink-0 items-center gap-1.5 rounded-control px-1.5 font-medium text-foreground transition-colors hover:bg-white/6 data-[state=open]:bg-white/8">
+        <button type="button" className="-mx-2 flex h-7 shrink-0 items-center gap-2 rounded-control px-2 font-medium text-foreground transition-colors hover:bg-white/6 data-[state=open]:bg-white/8">
           {children}
           <ChevronDownIcon className="size-3 text-faint" />
         </button>
