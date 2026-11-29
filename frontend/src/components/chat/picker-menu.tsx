@@ -92,7 +92,7 @@ export function PickerMenu({
           <ChevronDownIcon className="size-3! opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align={align} sideOffset={10} className="w-[300px] rounded-[14px] p-1.5">
+      <DropdownMenuContent side={side} align={align} sideOffset={10} className="w-[300px] rounded-surface p-1">
         <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wide text-faint uppercase">
           {title}
         </DropdownMenuLabel>
@@ -114,7 +114,7 @@ function PickerItem({ option: o, selected, onSelect }: { option: PickerOption; s
       disabled={o.disabled}
       onSelect={onSelect}
       className={cn(
-        "flex items-center gap-2.5 rounded-[9px] border border-transparent px-2.5 py-[7px] focus:bg-white/6 data-disabled:opacity-100",
+        "flex items-center gap-2.5 rounded-control border border-transparent px-2.5 py-[7px] focus:bg-white/6 data-disabled:opacity-100",
         selected && "glass-chip focus:bg-transparent",
       )}
     >
@@ -149,7 +149,7 @@ export function StatusDot({ ok }: { ok: boolean }) {
 }
 
 export const toolbarItem =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 text-[12.5px] text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
 
 export function modelIcon(id: string): ReactNode {
   if (/opus/i.test(id)) return <SparklesIcon />

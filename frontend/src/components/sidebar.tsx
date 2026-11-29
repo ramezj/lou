@@ -67,7 +67,7 @@ export function Sidebar() {
     <aside className="flex w-64 shrink-0 flex-col px-2.5 pt-1 pb-3 text-[13px] text-sidebar-foreground">
       <NavRow icon={<SquarePenIcon />} label="New thread" kbd="Ctrl N" active={!selectedId} onClick={() => goHome()} />
       {searching ? (
-        <div className="flex h-8 items-center gap-2.5 rounded-lg border border-white/10 bg-white/4 px-2.5">
+        <div className="flex h-8 items-center gap-2.5 rounded-control border border-white/10 bg-white/4 px-2.5">
           <SearchIcon className="size-[15px] shrink-0 text-muted-foreground" />
           <input
             ref={search}
@@ -132,7 +132,7 @@ function NavRow({ icon, label, kbd, active, onClick }: { icon: ReactNode; label:
     <button
       onClick={onClick}
       className={cn(
-        "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left transition-colors hover:bg-white/5 [&_svg]:size-[15px] [&_svg]:shrink-0",
+        "flex h-8 w-full items-center gap-2.5 rounded-control px-2.5 text-left transition-colors hover:bg-white/5 [&_svg]:size-[15px] [&_svg]:shrink-0",
         active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
       )}
     >
@@ -189,7 +189,7 @@ function ThreadRow({ thread: t, nested }: { thread: store.Thread; nested?: boole
       onClick={() => void select(t.id)}
       onKeyDown={(e) => e.key === "Enter" && void select(t.id)}
       className={cn(
-        "group flex h-8 cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 transition-colors [&_svg]:size-[15px] [&_svg]:shrink-0",
+        "group flex h-8 cursor-pointer items-center gap-2.5 rounded-control border border-transparent px-2.5 transition-colors [&_svg]:size-[15px] [&_svg]:shrink-0",
         nested && "pl-5",
         selected ? "glass-chip text-foreground" : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
       )}
@@ -222,7 +222,7 @@ function ProjectGroup({ cwd, threads }: { cwd: string; threads: store.Thread[] }
       <button
         title={`New thread in ${cwd}`}
         onClick={() => goHome(cwd)}
-        className="group flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-foreground transition-colors hover:bg-white/5"
+        className="group flex h-8 items-center gap-2.5 rounded-control px-2.5 text-left text-foreground transition-colors hover:bg-white/5"
       >
         <FolderIcon className="size-[15px] shrink-0 text-muted-foreground" />
         <span className="flex-1 truncate">{baseName(cwd)}</span>

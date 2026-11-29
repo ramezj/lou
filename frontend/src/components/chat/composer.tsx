@@ -42,9 +42,9 @@ function ComposerFrame({
         e.preventDefault()
         onSubmit()
       }}
-      className="composer-shell rounded-[22px] p-[5px]"
+      className="composer-shell rounded-surface p-1"
     >
-      <div className="composer-card flex flex-col gap-2 rounded-[17px] px-3.5 pt-3 pb-2.5">
+      <div className="composer-card flex flex-col gap-2 rounded-control px-3.5 pt-3 pb-2.5">
         <textarea
           ref={inputRef}
           autoFocus
