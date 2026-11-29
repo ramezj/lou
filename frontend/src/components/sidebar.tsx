@@ -187,7 +187,10 @@ function ThreadRow({ thread: t }: { thread: store.Thread }) {
 /** Agent status as a row of logos, and the settings button beside it. Both
  * are 36px tall with the same flat border. */
 function SidebarFooter() {
-  const providers = useLou((s) => s.providers.filter((p) => p.info.kind !== "dev"))
+  // Select the stable array and filter here: a selector returning a new
+  // array each time would make zustand re-render forever.
+  const all = useLou((s) => s.providers)
+  const providers = all.filter((p) => p.info.kind !== "dev")
   const openSettings = useLou((s) => s.openSettings)
   const ready = providers.filter((p) => p.status.available)
   const box = "flex h-9 items-center rounded-control border border-line bg-white/[0.024] transition-colors hover:bg-white/5"
