@@ -37,7 +37,7 @@ export interface PickerOption {
 }
 
 /** A toolbar button that opens a frosted glass menu of options, each with
- * a description. The chosen one sits on a glass chip with an orange check. */
+ * a description. Items use shadcn's own menu style; the chosen one has a check. */
 export function PickerMenu({
   title,
   icon,
@@ -92,14 +92,12 @@ export function PickerMenu({
           <ChevronDownIcon className="size-3! opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align={align} sideOffset={10} className="w-[300px] rounded-surface p-1">
-        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wide text-faint uppercase">
-          {title}
-        </DropdownMenuLabel>
+      <DropdownMenuContent side={side} align={align} sideOffset={10} className="flex w-[300px] flex-col gap-0.5 rounded-surface p-1">
+        <DropdownMenuLabel>{title}</DropdownMenuLabel>
         {safe.map((o) => (
           <PickerItem key={o.value} option={o} selected={o.value === current?.value} onSelect={() => onChange?.(o.value)} />
         ))}
-        {danger.length > 0 && <DropdownMenuSeparator className="mx-1 my-1 bg-white/8" />}
+        {danger.length > 0 && <DropdownMenuSeparator />}
         {danger.map((o) => (
           <PickerItem key={o.value} option={o} selected={o.value === current?.value} onSelect={() => onChange?.(o.value)} />
         ))}
@@ -112,33 +110,18 @@ function PickerItem({ option: o, selected, onSelect }: { option: PickerOption; s
   return (
     <DropdownMenuItem
       disabled={o.disabled}
+      variant={o.danger ? "destructive" : "default"}
       onSelect={onSelect}
-      className={cn(
-        "flex items-center gap-2.5 rounded-control border border-transparent px-2.5 py-[7px] focus:bg-white/6 data-disabled:opacity-100",
-        selected && "glass-chip focus:bg-transparent",
-      )}
+      className="items-start gap-2.5 px-2 py-1.5"
     >
-      <span
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center [&_svg]:size-[15px]",
-          o.danger ? "text-destructive" : selected ? "text-foreground" : "text-muted-foreground",
+      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4">{o.icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{o.label}</span>
+        {o.description && (
+          <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-muted-foreground">{o.description}</span>
         )}
-      >
-        {o.icon}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span
-          className={cn(
-            "truncate text-[13px]",
-            o.danger ? "text-[#f2a497]" : selected ? "font-medium text-foreground" : "text-[#d6d6da]",
-            o.disabled && "text-muted-foreground",
-          )}
-        >
-          {o.label}
-        </span>
-        {o.description && <span className="text-[11.5px] leading-snug text-[#8e8e94]">{o.description}</span>}
-      </span>
-      {o.meta ?? (selected && <CheckIcon className="size-3.5 shrink-0 text-orange-soft" />)}
+      {o.meta ?? (selected && <CheckIcon className="mt-0.5 size-4 shrink-0" />)}
     </DropdownMenuItem>
   )
 }
