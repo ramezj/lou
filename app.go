@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/providers/acp"
 	"github.com/ramezj/lou/internal/providers/claudecode"
 	"github.com/ramezj/lou/internal/providers/codex"
 	"github.com/ramezj/lou/internal/providers/fake"
@@ -42,7 +43,7 @@ type ProviderView struct {
 func NewApp() *App {
 	return &App{
 		log:       slog.New(slog.NewTextHandler(os.Stderr, nil)),
-		providers: agent.NewRegistry(claudecode.New(), codex.New(), fake.New()),
+		providers: agent.NewRegistry(claudecode.New(), codex.New(), acp.Gemini(), acp.Antigravity(), fake.New()),
 	}
 }
 

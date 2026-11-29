@@ -149,12 +149,15 @@ export function modeIcon(id: string): ReactNode {
       return <ShieldCheckIcon />
     case "acceptEdits":
     case "auto":
+    case "autoEdit": // Gemini
+    case "auto_edit":
       return <FilePenIcon />
     case "plan":
     case "read-only":
       return <ListChecksIcon />
     case "bypassPermissions":
     case "full-access":
+    case "yolo": // Gemini
       return <ShieldOffIcon />
   }
   return <ShieldIcon />
