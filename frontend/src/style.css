@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "streamdown/styles.css";
 
 /* Streamdown renders Markdown with Tailwind classes; let Tailwind see them. */
@@ -43,13 +44,27 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    /* Two corner radii, nothing else (plus full circles for dots and the
+     * send button). Surfaces: the main card, composer, menus, dialogs,
+     * cards, bubbles, code; 8px, the same as the Windows 11 window corner.
+     * Controls: rows, items, buttons, inputs, chips. A control nested in a
+     * surface sits 4px in, so its corner (8 - 4) runs parallel to the
+     * surface's. The size scale collapses onto these two so shadcn
+     * components can't drift. */
+    --radius-surface: 8px;
+    --radius-control: 4px;
+    --radius-xs: var(--radius-control);
+    --radius-sm: var(--radius-control);
+    --radius-md: var(--radius-control);
+    --radius-lg: var(--radius-surface);
+    --radius-xl: var(--radius-surface);
+    --radius-2xl: var(--radius-surface);
+    --radius-3xl: var(--radius-surface);
+    --radius-4xl: var(--radius-surface);
+    --color-orange: var(--orange);
+    --color-orange-soft: var(--orange-soft);
+    --color-faint: var(--faint);
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 }
 
 :root {
@@ -76,7 +91,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    --radius: 8px;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -87,38 +102,43 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
+
+/* lou is dark-only: neutral near-black with an orange accent. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0a0a0b;
+    --foreground: #f2f2f3;
+    --card: #111113;
+    --card-foreground: #f2f2f3;
+    --popover: #131315;
+    --popover-foreground: #f2f2f3;
+    --primary: #f2f2f3;
+    --primary-foreground: #18181b;
+    --secondary: #1b1b1e;
+    --secondary-foreground: #f2f2f3;
+    --muted: #1b1b1e;
+    --muted-foreground: #96969c;
+    --accent: #222226;
+    --accent-foreground: #f2f2f3;
+    --destructive: #f07c6c;
+    --border: rgb(255 255 255 / 8%);
+    --input: rgb(255 255 255 / 10%);
+    --ring: rgb(240 160 90 / 55%);
+    --chart-1: #f0a05a;
+    --chart-2: #e2611b;
+    --chart-3: #96969c;
+    --chart-4: #66666c;
+    --chart-5: #3f3f46;
+    --sidebar: #0e0e10;
+    --sidebar-foreground: #f2f2f3;
+    --sidebar-primary: #e2611b;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgb(255 255 255 / 5%);
+    --sidebar-accent-foreground: #f2f2f3;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: rgb(240 160 90 / 55%);
+    --orange: #e2611b;
+    --orange-soft: #f0a05a;
+    --faint: #66666c;
 }
 
 @layer base {
@@ -126,9 +146,164 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-sidebar text-foreground;
     }
   html {
     @apply font-sans;
     }
+}
+
+/* The frameless window is dragged by its title bar; its controls aren't. */
+[data-drag] { --wails-draggable: drag; }
+[data-drag] :is(button, a, input, select, [role=button], [data-slot=badge]) { --wails-draggable: no-drag; }
+
+/* ---------- Glass and gloss ----------
+ * Gloss goes on things that float or get
+ * clicked; reading surfaces stay matte. These rules are unlayered so they
+ * win over Tailwind utilities (which live in cascade layers). */
+
+/* The composer: a frosted outer shell around a darker input card. */
+.composer-shell {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2%) 45%, rgb(255 255 255 / 3%)),
+        rgb(24 24 27 / 78%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    backdrop-filter: blur(30px) saturate(140%);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 70%);
+}
+.composer-card {
+    background: rgb(12 12 14 / 88%);
+    border: 1px solid rgb(255 255 255 / 6%);
+    transition: border-color 150ms;
+}
+.composer-card:focus-within {
+    border-color: rgb(240 160 90 / 28%);
+}
+
+/* A glossy cream pill: send, the primary action of a card. */
+.gloss {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(180deg, #fff, #e4e4e7 50%, #c4c4c9);
+    color: #18181b;
+    border: 1px solid rgb(255 255 255 / 40%);
+    box-shadow:
+        inset 0 -2px 3px rgb(0 0 0 / 19%),
+        0 4px 14px rgb(255 255 255 / 10%);
+}
+.gloss::before {
+    content: "";
+    position: absolute;
+    inset: 1px 2px 50% 2px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgb(255 255 255 / 90%), rgb(255 255 255 / 0%));
+    pointer-events: none;
+}
+.gloss:hover { filter: brightness(1.04); }
+.gloss:disabled { filter: none; opacity: 0.35; box-shadow: none; }
+
+/* The selected row: a glass chip (sidebar threads, menu items). */
+.glass-chip {
+    background: linear-gradient(180deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 3%));
+    border: 1px solid rgb(255 255 255 / 9%);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+}
+
+/* Menus, selects and dialogs are dark frosted glass. */
+[data-slot="select-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dialog-content"] {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
+        rgb(19 19 22 / 90%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 65%);
+    --tw-ring-shadow: 0 0 #0000;
+}
+[data-slot="dialog-overlay"] {
+    background-color: rgb(0 0 0 / 40%);
+    backdrop-filter: blur(4px);
+}
+
+/* Your messages: light glass. */
+[data-slot="bubble-content"] {
+    background: linear-gradient(180deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 5%));
+    border: 1px solid rgb(255 255 255 / 10%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
+    color: #f4f4f5;
+}
+
+/* An approval waiting on you: dark glass with an orange edge. */
+.approval-glass {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 1%)),
+        rgb(24 24 27 / 90%);
+    border: 1px solid rgb(240 160 90 / 30%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), 0 12px 32px rgb(0 0 0 / 50%);
+    backdrop-filter: blur(16px);
+}
+
+/* The window and the main card. The card is a dark glass pane with a lit
+ * top edge. */
+.app-shell { background: var(--sidebar); }
+/* In lou's window the system Acrylic shows through: the sidebar side is
+ * thin tinted glass and the card a denser pane over it. */
+.translucent body { background: transparent; }
+.translucent .app-shell { background: rgb(10 10 12 / 55%); }
+.main-glass {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%) 40%, transparent),
+        rgb(16 16 18);
+    border: 1px solid rgb(255 255 255 / 8%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 8px 30px rgb(0 0 0 / 50%);
+}
+
+/* ---------- Scrollbars ----------
+ * A slim glass thumb with no arrows or track. It is always faintly visible,
+ * brighter while the pointer is over the scrolling area, and brightest when
+ * hovered or grabbed. Chromium ignores these
+ * ::-webkit-scrollbar rules on any element with a standard scrollbar-width or
+ * scrollbar-color (Tailwind's scrollbar-thin sets them), so reset those.
+ * no-scrollbar still hides bars through its own ::-webkit-scrollbar rule. */
+* {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+}
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+    background-color: oklch(1 0 0 / 16%);
+}
+:hover::-webkit-scrollbar-thumb {
+    background-color: oklch(1 0 0 / 26%);
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(1 0 0 / 40%);
+}
+::-webkit-scrollbar-thumb:active {
+    background-color: oklch(1 0 0 / 52%);
+}
+
+.translucent .main-glass {
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1%) 40%, transparent),
+        rgb(16 16 18 / 80%);
 }

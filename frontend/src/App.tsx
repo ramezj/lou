@@ -1,10 +1,13 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import { Chat } from "@/components/chat"
+import { TitleBar } from "@/components/shell/title-bar"
 import { Sidebar } from "@/components/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLou } from "@/lib/store"
+
+const SIDEBAR = "lou.sidebar"
 
 export default function App() {
   const init = useLou((s) => s.init)
@@ -12,11 +15,38 @@ export default function App() {
     void init()
   }, [init])
 
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR) !== "closed"
+    } catch {
+      return true
+    }
+  })
+  const toggleSidebar = () => {
+    setSidebarOpen((open) => {
+      try {
+        localStorage.setItem(SIDEBAR, open ? "closed" : "open")
+      } catch {
+        // Not remembered; fine.
+      }
+      return !open
+    })
+  }
+
+  // The inset layout (shadcn's sidebar variant="inset"): the sidebar sits on
+  // the window background and the main area is a rounded card beside it.
   return (
     <TooltipProvider>
-      <div className="flex h-screen bg-background text-foreground">
-        <Sidebar />
-        <Chat />
+      <div className="app-shell flex h-screen flex-col text-foreground">
+        <TitleBar sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} />
+        <div className="flex min-h-0 flex-1">
+          {sidebarOpen && <Sidebar />}
+          <main
+            className={`relative mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden main-glass rounded-surface ${sidebarOpen ? "" : "ml-2"}`}
+          >
+            <Chat />
+          </main>
+        </div>
       </div>
       <Toaster position="bottom-right" />
     </TooltipProvider>

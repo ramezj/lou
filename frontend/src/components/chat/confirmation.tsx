@@ -6,6 +6,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { fileChangeDiffs } from "@/lib/diff"
 import { baseName } from "@/lib/language"
 import { useLou } from "@/lib/store"
+import { cn } from "@/lib/utils"
 import { DiffBlock, HighlightedCode } from "./code"
 import { toolIcon } from "./tool-icons"
 
@@ -26,8 +27,8 @@ export function Confirmation({ approval }: { approval: agent.ApprovalRequest }) 
 
   return (
     <div className="flex animate-in flex-col gap-2 fade-in slide-in-from-bottom-2 duration-300 ease-out motion-reduce:animate-none">
-      <Item variant="outline" size="sm" className="border-amber-500/40 bg-amber-500/5">
-        <ItemMedia variant="icon" className="text-amber-600 dark:text-amber-400">
+      <Item variant="outline" size="sm" className="approval-glass rounded-surface">
+        <ItemMedia variant="icon" className="border-orange-soft/30 bg-orange/10 text-orange-soft">
           <ShieldQuestionIcon />
         </ItemMedia>
         <ItemContent>
@@ -42,7 +43,12 @@ export function Confirmation({ approval }: { approval: agent.ApprovalRequest }) 
             <Button
               key={o.decision}
               size="sm"
-              variant={o.decision === "deny" ? "outline" : o.decision === "allow" ? "default" : "secondary"}
+              variant={o.decision === "allow" ? "default" : "outline"}
+              className={
+                o.decision === "allow"
+                  ? "gloss rounded-control px-3.5 font-semibold"
+                  : cn("rounded-control border-white/10 bg-white/4 hover:bg-white/8", o.decision === "deny" && "text-[#f2a497]")
+              }
               onClick={() => respond(approval.id, o.decision)}
             >
               {o.label}
