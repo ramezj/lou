@@ -10,6 +10,10 @@ export function DeleteThread(arg1) {
   return window['go']['main']['App']['DeleteThread'](arg1);
 }
 
+export function GitInfo(arg1) {
+  return window['go']['main']['App']['GitInfo'](arg1);
+}
+
 export function Interrupt(arg1) {
   return window['go']['main']['App']['Interrupt'](arg1);
 }

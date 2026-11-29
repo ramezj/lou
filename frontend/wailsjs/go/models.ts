@@ -499,6 +499,27 @@ export namespace agent {
 
 }
 
+export namespace gitinfo {
+	
+	export class Info {
+	    repo: boolean;
+	    branch: string;
+	    worktree: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Info(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.repo = source["repo"];
+	        this.branch = source["branch"];
+	        this.worktree = source["worktree"];
+	    }
+	}
+
+}
+
 export namespace main {
 	
 	export class ProviderView {

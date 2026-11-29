@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/ramezj/lou/internal/agent"
+	"github.com/ramezj/lou/internal/gitinfo"
 	"github.com/ramezj/lou/internal/providers/acp"
 	"github.com/ramezj/lou/internal/providers/claudecode"
 	"github.com/ramezj/lou/internal/providers/codex"
@@ -144,6 +145,12 @@ func (a *App) UpdateThreadSettings(threadID, model, permissionMode, effort strin
 // Interrupt stops a thread's running turn.
 func (a *App) Interrupt(threadID string) error {
 	return a.threads.Interrupt(a.ctx, threadID)
+}
+
+// GitInfo reports the branch of dir and whether it is a git worktree, for
+// the composer's footer. A folder outside git gives the zero value.
+func (a *App) GitInfo(dir string) gitinfo.Info {
+	return gitinfo.Read(a.ctx, dir)
 }
 
 // PickDirectory opens a native folder picker. Returns "" if cancelled.
